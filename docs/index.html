@@ -4,12 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CIPHER — Official Desktop AI Assistant</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap"
-        rel="stylesheet">
+    <title>CIPHER — Sovereign Desktop AI &amp; QA Orchestrator</title>
     <style>
         :root {
             --bg: #0b0d11;
@@ -418,56 +413,49 @@
     <section class="hero">
         <div class="status-pill">
             <span class="status-pill-dot"></span>
-            <span>v2.5 CLOUD &amp; OFFLINE DESKTOP ENGINE</span>
+            <span>v3.0 ON-DEVICE SOVEREIGN AI &amp; VERIFY ENGINE</span>
         </div>
-        <h1>Your OS, <br> <span style="color:var(--accent-cyan)">AI-Powered.</span></h1>
-        <p>A precision-engineered desktop assistant built on Gemini. Control your local environment with voice, logic,
-            and natural language — works seamlessly online and 100% offline.</p>
+        <h1>Your Workstation, <br> <span style="color:var(--accent-cyan)">Self-Verifying &amp; Private.</span></h1>
+        <p>CIPHER pairs on-device Ollama intelligence with native Wayland/PipeWire/OS automation and an autonomous Antigravity QA feedback loop — zero cloud API keys, zero data leakage, and full mobile control via Strain.</p>
         <div class="cta-group">
-            <a href="https://github.com/bash30ribs/cipher" class="btn btn-primary">Download v2.5</a>
-            <a href="app.html" class="btn btn-outline"
-                style="border-color: var(--accent-cyan); color: var(--accent-cyan);">Live Demo</a>
-            <a href="#features" class="btn btn-outline">Explore Features</a>
+            <a href="app.html" class="btn btn-primary">Launch Console</a>
+            <a href="#features" class="btn btn-outline"
+                style="border-color: var(--accent-cyan); color: var(--accent-cyan);">Architecture</a>
         </div>
     </section>
 
     <section class="features" id="features">
-        <h2 class="section-title">High-Efficiency Control</h2>
+        <h2 class="section-title">Private Local Intelligence</h2>
         <div class="feature-grid">
             <div class="feature-card">
-                <span class="feature-icon">🎙️</span>
-                <h3>Hybrid Interface</h3>
-                <p>Switch seamlessly between high-fidelity voice control and low-latency text input.</p>
+                <span class="feature-icon">🔒</span>
+                <h3>On-Device LLM Only</h3>
+                <p>Runs locally via loopback Ollama inside your machine. Zero third-party APIs, zero external font requests, zero data egress.</p>
             </div>
             <div class="feature-card">
-                <span class="feature-icon">⚡</span>
-                <h3>100% Offline Capable</h3>
-                <p>No internet? No problem. App launching, volume, mute, notes, system stats, math, and traps run entirely on local machine logic.</p>
+                <span class="feature-icon">🔁</span>
+                <h3>Antigravity Verify Loop</h3>
+                <p>Takes your goal and acceptance script, invokes Antigravity, runs real tests and probes, and feeds exact fixes back until passing.</p>
             </div>
             <div class="feature-card">
                 <span class="feature-icon">🚀</span>
-                <h3>System Direct</h3>
-                <p>Launch apps, control volume, lock your screen, and manage browser windows directly from the AI.</p>
+                <h3>Wayland &amp; Cross-OS Control</h3>
+                <p>Launch apps, inspect Hyprland windows, capture screenshots with grim, adjust PipeWire audio, and manage workflows natively.</p>
             </div>
             <div class="feature-card">
                 <span class="feature-icon">🪤</span>
                 <h3>The Trap System</h3>
-                <p>Batch multi-launch sequences for apps and websites to automate your workflow instantly.</p>
+                <p>Batch multi-launch sequences for apps and websites to automate your engineering and focus environments in one command.</p>
             </div>
             <div class="feature-card">
-                <span class="feature-icon">🌦️</span>
-                <h3>Active Aware</h3>
-                <p>Get live weather updates, battery health, CPU load, and system performance at a glance.</p>
+                <span class="feature-icon">📊</span>
+                <h3>Live Telemetry</h3>
+                <p>Real-time CPU, RAM, disk, and battery gauges with zero external pings or unnecessary background dependencies.</p>
             </div>
             <div class="feature-card">
-                <span class="feature-icon">🤖</span>
-                <h3>Free Will Mode</h3>
-                <p>Bypass local routing with "Answer This" for deep-dive AI logic and spoken responses.</p>
-            </div>
-            <div class="feature-card">
-                <span class="feature-icon">🎯</span>
-                <h3>Focus Protocol</h3>
-                <p>One command to mute distractions, close social media, and focus on what matters.</p>
+                <span class="feature-icon">📱</span>
+                <h3>Strain Remote Ready</h3>
+                <p>Operate CIPHER and inspect verification runs remotely from your phone over self-hosted WireGuard or USB with Strain.</p>
             </div>
         </div>
     </section>
@@ -481,18 +469,15 @@
                 <div class="dot dot-grn"></div>
             </div>
             <div class="term-body">
-                <div><span class="prompt">C:\Users\User></span> <span class="cmd">git clone
-                        https://github.com/bash30ribs/cipher.git</span></div>
-                <div class="out">Cloning into 'CIPHER'... done.</div>
+                <div><span class="prompt">$</span> <span class="cmd">python -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt</span></div>
+                <div class="out">Installed Flask, psutil, requests...</div>
                 <br>
-                <div><span class="prompt">C:\CIPHER></span> <span class="cmd">pip install -r requirements.txt</span>
-                </div>
-                <div class="out">Requirement already satisfied...</div>
+                <div><span class="prompt">$</span> <span class="cmd">.venv/bin/python server.py --host 127.0.0.1 --port 5000</span></div>
+                <div class="out" style="color:var(--accent-cyan)">[CIPHER] Local LLM active at http://127.0.0.1:11434</div>
+                <div class="out" style="color:var(--accent-cyan)">[CIPHER] Listening on http://127.0.0.1:5000</div>
                 <br>
-                <div><span class="prompt">C:\CIPHER></span> <span class="cmd">python server.py</span></div>
-                <div class="out" style="color:var(--accent-cyan)">[CIPHER] Server starting on http://localhost:5000
-                </div>
-                <div class="out" style="color:var(--accent-cyan)">[CIPHER] Ready to receive commands...</div>
+                <div><span class="prompt">$</span> <span class="cmd">.venv/bin/python cipher_cli.py loop --workspace . --goal "Add health endpoint"</span></div>
+                <div class="out" style="color:var(--accent-cyan)">[LOOP] Antigravity built · Tests passed · Verdict: PASS</div>
             </div>
         </div>
     </section>

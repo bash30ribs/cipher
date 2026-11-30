@@ -1,8 +1,11 @@
 import json
+import os
 import unittest
 from unittest.mock import patch, MagicMock
 from pathlib import Path
 import sys
+
+os.environ.setdefault("CIPHER_TESTING", "1")
 
 # Ensure root directory is on sys.path
 ROOT_DIR = Path(__file__).parent.parent
@@ -46,7 +49,9 @@ class TestCipherServer(unittest.TestCase):
         data = res.get_json()
         self.assertEqual(data.get("status"), "ok")
         self.assertEqual(data.get("app"), "CIPHER")
-        self.assertEqual(data.get("version"), "2.5")
+        self.assertEqual(data.get("version"), "3.0")
+        self.assertEqual(data.get("privacy", {}).get("local_only"), True)
+        self.assertEqual(data.get("privacy", {}).get("third_party_cloud"), False)
         self.assertIn("os", data)
 
     def test_root_redirect(self):

@@ -1,130 +1,91 @@
-# CIPHER — Desktop AI Assistant v2.5
+# CIPHER — On-Device Jarvis Assistant & Autonomous Verify Engine (v3.0)
 
-> Voice-powered AI assistant with OS control, built on Gemini + Flask.
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/hrishav2208/CIPHER.github.io)
-[![Live Demo](https://img.shields.io/badge/Live-Demo-4cc9f0?style=for-the-badge)](https://hrishav2208.github.io/CIPHER.github.io/)
-
-**🚀 ADVANCED VERSION — NOW LIVE & CLOUD-READY**
+> Privacy-first desktop control, **100% local Ollama inference**, Linux Wayland/Hyprland/PipeWire + macOS + Windows OS automation, and the **Antigravity ↔ CIPHER Autonomous Build-Run-Verify-Feedback Loop**.
 
 ---
 
-## ✨ Features
+## Key Capabilities in v3.0
 
-### 🎤 **Voice Command Execution**
-- ✅ **100% Offline Mode**: All OS controls, app launchers, volume, system stats, notes, traps, and math work without network.
-- ✅ **Live Telemetry & Animations**: Ambient floating glow orbs, dynamic network status badge, and mic radar pulses.
-- ✅ **Websites & Apps**: Open any URL or local application with natural language.
-- ✅ **Trap System**: Multi-launch (or close) batches of apps and sites in one go.
-- ✅ **System Stats**: Live reports on Battery, CPU, and RAM usage.
-- ✅ **Weather**: Real-time conditions and forecasts for any city.
-- ✅ **Clipboard**: Voice-controlled copy/paste management.
-- ✅ **Quick Notes**: Instant timestamped notes saved to a local file.
-- ✅ **Focus Mode**: One-click distraction blocking (closes social media/apps).
-- ✅ **Window Switching**: Jump between open windows using your voice (Windows only).
-- ✅ **Answer This**: Direct AI spoken responses using Gemini.
-- ✅ **Wake Word**: Hands-free mode with "Hey Cipher".
-
-### 😏 **Personality**
-- ✅ **Sarcastic Replies**: Hilarious feedback when the server is down or has bugs.
-- ✅ **Custom Branding**: Branded with the official CIPHER logo and design language.
+- **100% On-Device LLM Privacy (`cipher_llm.py`)**: All AI chat and code-verification critique run locally over loopback Ollama (`http://127.0.0.1:11434`). Any non-loopback `CIPHER_OLLAMA_URL` is blocked by policy (`LocalPrivacyError`), with zero third-party API keys or cloud egress.
+- **Autonomous Antigravity ↔ CIPHER Verify Loop (`cipher_loop.py`)**:
+  1. Accepts a Git repository workspace, build goal, user acceptance script, verification commands (auto-detected `pytest`/`unittest`/`npm test` or explicit), and optional loopback HTTP launch probe.
+  2. Invokes headless Antigravity (`agy -p --mode ... --sandbox --output-format stream-json`).
+  3. Actually executes verification tests and starts/probes the live app on `127.0.0.1`.
+  4. Evaluates outputs deterministically + via on-device Ollama critic (`mistral:latest`, `llama3.2:3b`, `deepseek-r1:32b`, etc.).
+  5. If the outcome diverges from your script, sends structured failure diagnostics and exact logs back to `agy` to iterate automatically until passing or reaching `max_iterations`.
+- **Fixed Desktop / Wayland / Security Stack (`server.py`, `docs/app.html`, `docs/index.html`)**:
+  - Native Linux Wayland/Hyprland/PipeWire support (`wpctl`/`pactl` volume & mute, `grim` screenshots, `hyprctl` window management, cross-desktop app launcher without shell injection).
+  - Bound to `127.0.0.1` by default with localhost-restricted CORS (zero wildcard `*` CORS).
+  - `/health` requires no external `8.8.8.8` ping; frontend loads zero external Google Fonts; mic `MediaStream` tracks release cleanly; dynamic lists use `createElement`/`textContent` without unsafe `innerHTML` sinks.
+- **Standalone + Strain Integration**: Run CIPHER directly via web UI (`/app`), CLI (`cipher_cli.py`), or bridge seamlessly to your phone via **Strain** (`/api/v1/cipher/*`).
 
 ---
 
-## 🚀 Quickstart
+## Quick Start (Standalone)
 
-### 1. Setup (first time only)
 ```bash
-# Clone and enter folder
-# Install dependencies
-pip install -r requirements.txt
+# 1. Start Ollama locally (ensure at least one model is pulled, e.g. llama3.2:3b)
+ollama serve
+
+# 2. Setup environment & start CIPHER on loopback 127.0.0.1:5000
+cd "/home/ribs/For Ide/CIPHER"
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python server.py --host 127.0.0.1 --port 5000
 ```
 
-### 2. Add your API key
-Edit `.env`:
-```
-GEMINI_API_KEY=your_key_here
-```
-Get a free key → [Google AI Studio](https://aistudio.google.com/app/apikey)
+Open `http://127.0.0.1:5000/app` in Chrome/Edge (or operate remotely via **Strain** on mobile).
 
-### 3. Run
+---
+
+## CLI Quick Reference (`cipher_cli.py`)
+
 ```bash
-python server.py
-# or using make
-make start
+cd "/home/ribs/For Ide/CIPHER"
+
+# Local Jarvis command or on-device LLM query
+.venv/bin/python cipher_cli.py ask "calculate 25 * 4"
+.venv/bin/python cipher_cli.py ask "answer this: summarize TCP vs UDP in two sentences"
+
+# Inspect or switch configured local Ollama models
+.venv/bin/python cipher_cli.py llm
+.venv/bin/python cipher_cli.py llm --set-chat llama3.2:3b --set-critic mistral:latest
+
+# Run autonomous Antigravity <-> CIPHER build-run-verify loop synchronously
+.venv/bin/python cipher_cli.py loop \
+  --workspace /path/to/git-repo \
+  --goal "Add /status JSON endpoint" \
+  --script "Run pytest and confirm GET http://127.0.0.1:8000/status returns OK" \
+  --verify "pytest -q" \
+  --start-cmd "python3 app.py" \
+  --probe-url "http://127.0.0.1:8000/status" \
+  --expected-text "OK"
 ```
-Open `http://localhost:5000/app` (or `docs/app.html`) in Chrome/Edge, click the mic, and say **"Hey Cipher, show my system stats!"**
-
-### 4. Run Tests
-```bash
-python -m unittest discover -s tests -p "test_*.py" -v
-# or using make
-make test
-```
 
 ---
 
-## 🎤 Command Reference
-
-| Category | Commands |
-|----------|----------|
-| **Help** | "help", "what can you do", "commands" |
-| **Math & Decisions** | "calculate 25 * 4", "flip a coin", "roll a d20", "pick a number between 1 and 100" |
-| **Network & IP** | "check internet", "internet status", "what is my ip", "local ip" |
-| **Storage & RAM** | "disk space", "storage info", "what is using my ram", "top apps" |
-| **System Uptime** | "system uptime", "how long has my pc been on", "boot time" |
-| **Timers** | "set a timer for 10 minutes", "check timer", "cancel timer" |
-| **Audio & Volume** | "what is the volume", "set volume to 80", "mute", "unmute" |
-| **System Maintenance** | "empty recycle bin", "create folder ProjectX on desktop" |
-| **Productivity** | "note: meeting at 3pm", "show notes", "clear notes", "read clipboard", "clear clipboard" |
-| **Launch** | "open youtube", "launch whatsapp", "open downloads folder" |
-| **Control** | "lock screen", "take a screenshot" |
-| **Stats** | "battery status", "cpu usage", "performance" |
-| **Focus** | "focus mode on", "disable distractions" |
-| **Navigation** | "switch to Spotify tab", "go to Chrome window" |
-| **AI** | "answer this how many days to a year?", "ai what is gravity?" |
-
----
-
-## 🪤 Trap System
-Create "Traps" in the UI to automate your morning or work routine.
-- **Run**: "trap work"
-- **Close**: "close trap work"
-
----
-
-## 🎙 Wake Word
-Say **"Hey Cipher"** then wait a split second for the command.
-- *"Hey Cipher, open my documents."*
-
----
-
-## 📡 REST API Endpoints
+## REST API v1 & Core Endpoints
 
 | Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/health` | `GET` | Health check & service metadata |
-| `/app` | `GET` | Main UI interface |
-| `/landing` | `GET` | Landing & documentation page |
-| `/chat` | `POST` | Execute natural language or local commands |
-| `/sysinfo` | `GET` | Host hardware & OS specifications |
-| `/sysstats` | `GET` | Live CPU, RAM, and Battery telemetry |
-| `/traps` | `GET` / `POST` | Retrieve or create automated Trap routines |
-| `/traps/<name>/run` | `POST` | Trigger Trap execution |
-| `/traps/<name>/close` | `POST` | Close apps/sites in a Trap |
-| `/reset` | `POST` | Clear conversational context |
+|---|---|---|
+| `/health` | `GET` | Service status, local Ollama availability, privacy metadata |
+| `/api/v1/meta` | `GET` | Version (`3.0`), API version (`1`), local-only privacy guarantees |
+| `/api/v1/llm/models` | `GET` | Installed local Ollama models & active chat/critic selections |
+| `/api/v1/llm/config` | `POST` | Persist selected `chat_model` / `critic_model` (`0600` in `data/llm_config.json`) |
+| `/api/v1/loops` | `GET` / `POST` | List or launch Antigravity ↔ CIPHER autonomous verification loops |
+| `/api/v1/loops/<loop_id>` | `GET` | Inspect iteration status, command outputs, probe results, and critic feedback |
+| `/api/v1/loops/<loop_id>/cancel` | `POST` | Cancel a queued or running loop |
+| `/chat` · `/reset` | `POST` | Execute deterministic OS intents / local LLM chat or clear context |
+| `/sysinfo` · `/sysstats` | `GET` | Hardware telemetry & live CPU/RAM/Battery gauges |
+| `/traps` · `/traps/<name>/run\|close` | `GET/POST/DELETE` | Manage and execute multi-app/site workflow Traps |
 
 ---
 
-## 🛠️ Requirements & Cross-Platform Support
-- Python 3.10+
-- Chrome / Edge (for Web Speech Recognition & Audio Synthesis)
-- **Universal OS Compatibility**:
-  - **Windows**: PyCaw master audio scalar, PowerShell / Wscript COM, Win32 EnumWindows, taskkill, and registry CPU querying.
-  - **macOS (Darwin)**: Native AppleScript via `osascript` (System Events, Music/Spotify, volume query/control, Finder trash emptying, Activity Monitor).
-  - **Linux**: Native `wmctrl`, `xdotool`, `amixer`/`pactl`, `playerctl`, `gio trash`, and `/proc/cpuinfo`.
+## Tests
 
----
+```bash
+cd "/home/ribs/For Ide/CIPHER"
+CIPHER_TESTING=1 .venv/bin/python -m unittest discover -s tests -p "test_*.py" -v
+```
 
-## 📄 License
-MIT — Go wild! 🚀
+See [USER_GUIDE.md](./USER_GUIDE.md) for the complete architecture walkthrough, OS command catalog, Verification Loop recipe book, and Strain integration steps.

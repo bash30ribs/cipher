@@ -21,6 +21,7 @@ cipher_screenshot_*.png
 # User Data
 traps.json
 notes.txt
+data/
 .env
 *.env
 

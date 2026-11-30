@@ -4,13 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CIPHER — Desktop AI</title>
-  <meta name="description" content="CIPHER – Voice-powered desktop AI assistant built on Gemini." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-    rel="stylesheet" />
+  <title>CIPHER — On-Device Jarvis &amp; Verify Engine</title>
+  <meta name="description" content="CIPHER – Privacy-first on-device AI assistant, OS controller, and Antigravity verification loop." />
   <style>
     /* ── Reset & Variables ───────────────────────────────────────── */
     *,
@@ -31,9 +26,9 @@
       --muted: #94a3b8;
       --danger: #f43f5e;
       --success: #10b981;
-      --font-mono: 'JetBrains Mono', monospace;
-      --font-ui: 'Inter', sans-serif;
-      --font-head: 'Outfit', sans-serif;
+      --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
+      --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-head: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     }
 
     html,
@@ -1431,7 +1426,7 @@
       top: 4px;
       left: 4px;
       height: calc(100% - 8px);
-      width: calc(33.333% - 5.333px);
+      width: calc(25% - 5px);
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -1619,15 +1614,16 @@
         <div class="logo-icon"><img src="images/logo.png" alt="CIPHER" /></div>
         <div>
           <div class="logo-text">CIPHER</div>
-          <div class="logo-sub">Desktop AI · v2.5</div>
+          <div class="logo-sub">On-Device AI · v3.0</div>
         </div>
       </div>
       <div class="header-right">
         <div id="status-dot"></div>
         <span id="status-label">CHECKING</span>
-        <div id="network-badge" class="net-badge online"><span class="net-dot"></span><span id="net-text">ONLINE</span></div>
+        <div id="network-badge" class="net-badge online"><span class="net-dot"></span><span id="net-text">LOCAL LLM</span></div>
         <button class="btn-icon" id="tts-btn" onclick="toggleTTS()" title="Toggle voice replies">🔊 TTS</button>
-        <button class="btn-icon" id="trap-btn" onclick="toggleTrapPanel()" title="Trap Manager">TRAP</button>
+        <button class="btn-icon" id="builder-quick-btn" onclick="openBuilderTab()" title="Antigravity Autonomous Verify Loop">BUILD</button>
+        <button class="btn-icon" id="trap-btn" onclick="toggleTrapPanel()" title="Control Center">CTRL</button>
         <button class="btn-icon" onclick="clearChat()" title="Clear conversation">CLR</button>
       </div>
     </header>
@@ -1635,7 +1631,7 @@
     <!-- Offline Alert Banner -->
     <div id="offline-banner" class="offline-banner">
       <span class="offline-icon">⚡</span>
-      <span><strong>Offline Desktop Mode:</strong> All local OS commands (launch apps, volume, mute, system stats, screenshots, notes, traps, math) work 100% without internet!</span>
+      <span><strong>100% Local Sovereign Mode:</strong> All desktop commands and on-device LLM inference run inside this laptop without third-party clouds.</span>
     </div>
 
     <!-- Control Center Panel -->
@@ -1646,9 +1642,10 @@
       </div>
       <div class="panel-tabs">
         <div class="tab-slider" id="tab-slider"></div>
-        <button class="panel-tab active" id="tab-traps" onclick="switchPanelTab('traps')">🪤 Traps</button>
-        <button class="panel-tab" id="tab-history" onclick="switchPanelTab('history')">📜 History</button>
-        <button class="panel-tab" id="tab-specs" onclick="switchPanelTab('specs')">⚙️ Specs</button>
+        <button class="panel-tab active" id="tab-traps" onclick="switchPanelTab('traps')">Traps</button>
+        <button class="panel-tab" id="tab-builder" onclick="switchPanelTab('builder')">Verify Loop</button>
+        <button class="panel-tab" id="tab-history" onclick="switchPanelTab('history')">History</button>
+        <button class="panel-tab" id="tab-specs" onclick="switchPanelTab('specs')">Specs</button>
       </div>
       <div class="trap-body">
         <!-- Traps Tab Content -->
@@ -1657,10 +1654,27 @@
           <div class="trap-form">
             <h4 id="trap-form-title">+ New Trap</h4>
             <input class="trap-input" id="trap-new-name" placeholder="Trap name (e.g. morning, work)" />
-            <input class="trap-input" id="trap-new-apps" placeholder="Apps: chrome, whatsapp, word …" />
-            <input class="trap-input" id="trap-new-sites" placeholder="Sites: youtube, linkedin, gmail …" />
+            <input class="trap-input" id="trap-new-apps" placeholder="Apps: brave, terminal, code …" />
+            <input class="trap-input" id="trap-new-sites" placeholder="Sites: youtube, github, docs …" />
             <button class="trap-save-btn" id="trap-save-btn" onclick="saveTrap()">SAVE TRAP</button>
           </div>
+        </div>
+
+        <!-- Antigravity Autonomous Verify Loop Tab -->
+        <div id="tab-content-builder" class="tab-content">
+          <div class="trap-form">
+            <h4>Antigravity ↔ CIPHER Verify Loop</h4>
+            <input class="trap-input" id="loop-workspace" placeholder="Git repo path (e.g. /home/ribs/Projects/app)" />
+            <textarea class="trap-input" id="loop-goal" rows="2" placeholder="What should Antigravity build or fix?"></textarea>
+            <textarea class="trap-input" id="loop-script" rows="2" placeholder="User acceptance script / expected outcome..."></textarea>
+            <input class="trap-input" id="loop-verify" placeholder="Verify command (optional, e.g. pytest -q)" />
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select class="trap-input" id="loop-model" style="flex:1"></select>
+              <input class="trap-input" id="loop-iters" type="number" min="1" max="5" value="3" style="width:72px" title="Max iterations" />
+            </div>
+            <button class="trap-save-btn" id="loop-start-btn" onclick="startVerifyLoop()">RUN &amp; VERIFY WITH ANTIGRAVITY</button>
+          </div>
+          <div id="loop-status-box" class="specs-card">No verification loop started yet.</div>
         </div>
 
         <!-- History Tab Content -->
@@ -1897,11 +1911,11 @@
   <!-- Ask AI Modal -->
   <div class="modal-overlay" id="ai-modal" onclick="_modalBgClick(event,'ai-modal')">
     <div class="modal-box">
-      <div class="modal-title">🤖 Ask AI (Gemini)</div>
-      <input class="modal-input" id="ai-modal-input" placeholder="Your question for Gemini…" />
-      <div class="modal-hint">This bypasses local commands and asks Gemini directly.</div>
+      <div class="modal-title">🤖 Ask Local AI (On-Device)</div>
+      <input class="modal-input" id="ai-modal-input" placeholder="Ask your local on-device LLM…" />
+      <div class="modal-hint">Runs strictly on loopback Ollama (127.0.0.1:11434) with zero external telemetry.</div>
       <div class="modal-row">
-        <button class="modal-submit" onclick="submitAskAI()">ASK GEMINI</button>
+        <button class="modal-submit" onclick="submitAskAI()">ASK LOCAL AI</button>
         <button class="modal-cancel" onclick="closeModal('ai-modal')">CANCEL</button>
       </div>
     </div>
@@ -1909,9 +1923,9 @@
 
   <script>
     /* ── Config ─────────────────────────────────────────────────────── */
-    const SERVER = window.location.protocol.startsWith("http")
+    let SERVER = window.location.protocol.startsWith("http")
       ? window.location.origin
-      : "https://localhost:5000";
+      : "http://localhost:5000";
 
     /* ── DOM refs ──────────────────────────────────────────────────── */
     const messagesEl = document.getElementById("messages");
@@ -1936,11 +1950,13 @@
     let _lastVoiceTime = 0;         // dedup: timestamp of last send
     const VOICE_DEDUP_MS = 1500;   // ignore same phrase within 1.5 seconds
     let _micGranted = false;        // true once mic permission has been granted — never ask again
+    let _micStream = null;          // active MediaStream (stopped cleanly on mic off)
     let _audioCtx = null;           // Web Audio API context for waveform
     let _analyser = null;           // AnalyserNode
     let _waveAF = null;             // requestAnimationFrame handle
     let _silenceTimer = null;       // auto-submit on silence
     let _interimEl = null;          // voice-interim div
+    let _loopPollTimer = null;
     const SILENCE_DELAY_MS = 1800;  // auto-submit after 1.8s of silence
     const MIN_CONFIDENCE = 0.45;    // discard results below this confidence
 
@@ -1982,21 +1998,34 @@
 
     /* ── Server health check ──────────────────────────────────────── */
     async function checkServer() {
-      try {
-        const r = await fetch(SERVER + "/health", { signal: AbortSignal.timeout(3000) });
-        if (r.ok) {
-          const health = await r.json();
-          setStatus("online");
-          const netMsg = health.online ? "Online" : "Offline (Local Engine Active)";
-          if (serverHint) serverHint.textContent = `✓ Server connected — ${netMsg} — ${SERVER}`;
-          updateNetworkBadge(health.online !== false && navigator.onLine);
-        } else {
-          setStatus("offline");
-        }
-      } catch {
-        setStatus("offline");
-        if (serverHint) serverHint.textContent = "⚠ Server offline — run: python server.py (then open https://localhost:5000/app)";
+      const candidates = [];
+      if (SERVER && !candidates.includes(SERVER)) candidates.push(SERVER);
+      if (window.location.protocol.startsWith("http") && !candidates.includes(window.location.origin)) {
+        candidates.push(window.location.origin);
       }
+      ["http://localhost:5000", "http://127.0.0.1:5000", "https://localhost:5000"].forEach(c => {
+        if (!candidates.includes(c)) candidates.push(c);
+      });
+
+      for (const cand of candidates) {
+        try {
+          const r = await fetch(cand + "/health", { signal: AbortSignal.timeout(2000) });
+          if (r.ok) {
+            SERVER = cand;
+            const health = await r.json();
+            setStatus("online");
+            const llm = health.local_llm || {};
+            const netMsg = llm.available
+              ? `On-Device LLM Ready (${llm.active_model || 'ollama'})`
+              : "Desktop Engine Active (Ollama offline)";
+            if (serverHint) serverHint.textContent = `✓ Server connected — ${netMsg} — ${SERVER}`;
+            updateNetworkBadge(llm.available !== false);
+            return;
+          }
+        } catch (_) {}
+      }
+      setStatus("offline");
+      if (serverHint) serverHint.textContent = "⚠ Server offline — run: python server.py (then open http://localhost:5000/app)";
     }
 
     function setStatus(state) {
@@ -2111,26 +2140,40 @@
           return;
         }
 
-        const isAct = data.action && data.action !== "gemini";
+        const isAct = data.action && data.action !== "local_llm" && data.action !== "gemini";
 
         if (data.action === "running_apps") {
-          let html = `<div>${data.reply}</div>`;
-          if (data.meta && data.meta.apps && data.meta.apps.length > 0) {
-            html += `<div class="app-list">`;
-            data.meta.apps.forEach(app => {
-              const safeApp = app.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-              html += `
-                <div class="app-item">
-                  <div class="app-name" title="${safeApp}">${safeApp}</div>
-                  <div class="app-actions">
-                    <button class="app-btn app-launch" onclick="sendCommand('switch to ${safeApp} window')">Launch</button>
-                    <button class="app-btn app-close" onclick="sendCommand('close ${safeApp}')">Close</button>
-                  </div>
-                </div>`;
+          const container = document.createElement("div");
+          const summary = document.createElement("div");
+          summary.textContent = data.reply || "Running apps";
+          container.appendChild(summary);
+          if (data.meta && Array.isArray(data.meta.apps) && data.meta.apps.length > 0) {
+            const appList = document.createElement("div");
+            appList.className = "app-list";
+            data.meta.apps.forEach(appName => {
+              const row = document.createElement("div");
+              row.className = "app-item";
+              const nm = document.createElement("div");
+              nm.className = "app-name";
+              nm.textContent = appName;
+              const acts = document.createElement("div");
+              acts.className = "app-actions";
+              const launchBtn = document.createElement("button");
+              launchBtn.className = "app-btn app-launch";
+              launchBtn.textContent = "Focus";
+              launchBtn.onclick = () => sendCommand(`switch to ${appName} window`);
+              const closeBtn = document.createElement("button");
+              closeBtn.className = "app-btn app-close";
+              closeBtn.textContent = "Close";
+              closeBtn.onclick = () => sendCommand(`close ${appName}`);
+              acts.append(launchBtn, closeBtn);
+              row.append(nm, acts);
+              appList.appendChild(row);
             });
-            html += `</div>`;
+            container.appendChild(appList);
           }
-          appendMessage("ai", html, "action", true);
+          const wrap = appendMessage("ai", "", "action");
+          wrap.querySelector(".bubble").replaceChildren(container);
           if (ttsEnabled) speakText(data.reply);
           return;
         }
@@ -2259,6 +2302,13 @@
         draw();
       } catch (err) {
         console.warn('[CIPHER] Waveform error:', err);
+      }
+    }
+
+    function _releaseMicStream() {
+      if (_micStream) {
+        _micStream.getTracks().forEach(t => t.stop());
+        _micStream = null;
       }
     }
 
@@ -2409,26 +2459,24 @@
     }
 
     function _startMicWithStream() {
-      if (_micGranted) {
+      if (_micStream && _micStream.active) {
+        _startWaveform(_micStream);
         try { recognition.start(); } catch (_) { }
         showToast('👂 Listening — speak now');
-        // Start waveform if stream is available
-        navigator.mediaDevices.getUserMedia({ audio: true })
-          .then(stream => _startWaveform(stream))
-          .catch(() => { });
-      } else {
-        navigator.mediaDevices.getUserMedia({ audio: true })
-          .then(stream => {
-            _micGranted = true;
-            _startWaveform(stream);
-            try { recognition.start(); } catch (_) { }
-            showToast('👂 Listening — speak now');
-          })
-          .catch(() => {
-            keepMicOn = false;
-            showToast('Microphone permission denied.');
-          });
+        return;
       }
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(stream => {
+          _micGranted = true;
+          _micStream = stream;
+          _startWaveform(stream);
+          try { recognition.start(); } catch (_) { }
+          showToast('👂 Listening — speak now');
+        })
+        .catch(() => {
+          keepMicOn = false;
+          showToast('Microphone permission denied.');
+        });
     }
 
     function toggleVoice() {
@@ -2445,6 +2493,7 @@
       if (isRecording || keepMicOn) {
         keepMicOn = false;
         _stopWaveform();
+        _releaseMicStream();
         _clearSilenceTimer();
         _setInterim('');
         micBtn.classList.remove('recording');
@@ -2511,42 +2560,82 @@
       }
     }
 
+    function _emptyNote(text, colorVar = "var(--muted)") {
+      const div = document.createElement("div");
+      div.style.color = colorVar;
+      div.style.fontSize = ".75rem";
+      div.style.fontFamily = "var(--font-mono)";
+      div.style.padding = "4px 0";
+      div.textContent = text;
+      return div;
+    }
+
     async function loadTraps() {
+      const list = document.getElementById("trap-list");
       try {
         const res = await fetch(SERVER + "/traps");
         if (!res.ok) throw new Error("failed");
         renderTraps(await res.json());
       } catch {
-        document.getElementById("trap-list").innerHTML =
-          '<div style="color:var(--danger);font-size:.75rem;font-family:var(--font-mono);padding:4px 0">Server offline — start python server.py</div>';
+        list.replaceChildren(_emptyNote("Server offline — start python server.py", "var(--danger)"));
       }
     }
 
     function renderTraps(traps) {
       const list = document.getElementById("trap-list");
       const keys = Object.keys(traps);
+      list.replaceChildren();
       if (!keys.length) {
-        list.innerHTML = '<div style="color:var(--muted);font-size:.75rem;font-family:var(--font-mono);padding:4px 0">No traps yet. Create one below.</div>';
+        list.appendChild(_emptyNote("No traps yet. Create one below."));
         return;
       }
-      list.innerHTML = keys.map(key => {
-        const t = traps[key];
-        const appTags = (t.apps || []).map(a => `<span class="trap-tag">${a}</span>`).join("");
-        const siteTags = (t.sites || []).map(s => `<span class="trap-tag site">${s}</span>`).join("");
-        return `
-      <div class="trap-card">
-        <div class="trap-card-top">
-          <span class="trap-name-badge">${t.name || key}</span>
-        </div>
-        <div class="trap-tag-group">${appTags}${siteTags}</div>
-        <div class="trap-actions">
-          <button class="trap-run-btn"       onclick="runTrap('${key}')">▶ RUN</button>
-          <button class="trap-edit-btn"      onclick="editTrap('${key}','${(t.apps || []).join(',')}','${(t.sites || []).join(',')}','${t.name || key}')">✏ EDIT</button>
-          <button class="trap-close-trap-btn" onclick="closeTrapCmd('${key}')">■ CLOSE</button>
-          <button class="trap-del-btn"       onclick="deleteTrap('${key}')">DEL</button>
-        </div>
-      </div>`;
-      }).join("");
+      keys.forEach(key => {
+        const t = traps[key] || {};
+        const card = document.createElement("div");
+        card.className = "trap-card";
+
+        const top = document.createElement("div");
+        top.className = "trap-card-top";
+        const badge = document.createElement("span");
+        badge.className = "trap-name-badge";
+        badge.textContent = t.name || key;
+        top.appendChild(badge);
+
+        const tags = document.createElement("div");
+        tags.className = "trap-tag-group";
+        (t.apps || []).forEach(a => {
+          const span = document.createElement("span");
+          span.className = "trap-tag";
+          span.textContent = a;
+          tags.appendChild(span);
+        });
+        (t.sites || []).forEach(s => {
+          const span = document.createElement("span");
+          span.className = "trap-tag site";
+          span.textContent = s;
+          tags.appendChild(span);
+        });
+
+        const actions = document.createElement("div");
+        actions.className = "trap-actions";
+        const mkBtn = (cls, label, fn) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = cls;
+          b.textContent = label;
+          b.addEventListener("click", fn);
+          return b;
+        };
+        actions.append(
+          mkBtn("trap-run-btn", "▶ RUN", () => runTrap(key)),
+          mkBtn("trap-edit-btn", "✏ EDIT", () => editTrap(key, (t.apps || []).join(","), (t.sites || []).join(","), t.name || key)),
+          mkBtn("trap-close-trap-btn", "■ CLOSE", () => closeTrapCmd(key)),
+          mkBtn("trap-del-btn", "DEL", () => deleteTrap(key)),
+        );
+
+        card.append(top, tags, actions);
+        list.appendChild(card);
+      });
     }
 
     async function saveTrap() {
@@ -2883,22 +2972,37 @@
         history = JSON.parse(localStorage.getItem("cipher_history") || "[]");
       } catch (_) { }
 
+      list.replaceChildren();
       if (history.length === 0) {
-        list.innerHTML = '<div style="color:var(--muted);font-size:.72rem;font-family:var(--font-mono);padding:8px 0;text-align:center">No command history yet.</div>';
+        const empty = _emptyNote("No command history yet.");
+        empty.style.textAlign = "center";
+        list.appendChild(empty);
         return;
       }
 
-      list.innerHTML = history.map((item, idx) => {
-        return `
-          <div class="history-item" onclick="runHistoryCommand(${idx})">
-            <div class="history-item-top">
-              <span class="history-badge ${item.category}">${item.category}</span>
-              <span class="history-time">${item.time}</span>
-            </div>
-            <div class="history-text">${item.text}</div>
-          </div>
-        `;
-      }).join("");
+      history.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "history-item";
+        card.addEventListener("click", () => runHistoryCommand(idx));
+
+        const top = document.createElement("div");
+        top.className = "history-item-top";
+        const badge = document.createElement("span");
+        const allowedCats = new Set(["search", "site", "app", "ai", "other"]);
+        const safeCat = allowedCats.has(item.category) ? item.category : "other";
+        badge.className = `history-badge ${safeCat}`;
+        badge.textContent = safeCat;
+        const time = document.createElement("span");
+        time.className = "history-time";
+        time.textContent = item.time || "";
+        top.append(badge, time);
+
+        const body = document.createElement("div");
+        body.className = "history-text";
+        body.textContent = item.text || "";
+        card.append(top, body);
+        list.appendChild(card);
+      });
     }
 
     function runHistoryCommand(idx) {
@@ -2917,6 +3021,111 @@
       showToast("Command history cleared");
     }
 
+    function openBuilderTab() {
+      const panel = document.getElementById("trap-panel");
+      if (!panel.classList.contains("open")) {
+        panel.classList.add("open");
+        document.getElementById("trap-btn").classList.add("active");
+      }
+      switchPanelTab("builder");
+    }
+
+    async function loadBuilderModels() {
+      const sel = document.getElementById("loop-model");
+      if (!sel) return;
+      try {
+        const res = await fetch(SERVER + "/api/v1/llm/models");
+        const data = await res.json();
+        sel.replaceChildren();
+        (data.models || []).forEach(m => {
+          const opt = document.createElement("option");
+          opt.value = m.name;
+          opt.textContent = `${m.name} (${m.parameter_size || m.size_gb + 'G'})`;
+          if (m.name === data.critic_model) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        if (!sel.options.length) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "Default local model";
+          sel.appendChild(opt);
+        }
+      } catch {}
+    }
+
+    function renderLoopJob(job) {
+      const box = document.getElementById("loop-status-box");
+      if (!box || !job) return;
+      box.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "spec-row";
+      const lbl = document.createElement("span");
+      lbl.className = "spec-name";
+      lbl.textContent = `Loop ${job.id} · ${job.status.toUpperCase()} (${job.current_iteration}/${job.max_iterations})`;
+      const act = document.createElement("span");
+      act.className = "spec-value";
+      act.textContent = job.final_summary || (job.status === "running" ? "Running..." : job.status);
+      head.append(lbl, act);
+      box.appendChild(head);
+
+      (job.iterations || []).forEach(it => {
+        const row = document.createElement("div");
+        row.className = "spec-row";
+        const k = document.createElement("span");
+        k.className = "spec-name";
+        k.textContent = `Iter #${it.iteration} [${it.verdict}]`;
+        const v = document.createElement("span");
+        v.className = "spec-value";
+        v.textContent = it.critic_summary || (it.issues || []).join("; ") || "Checked";
+        row.append(k, v);
+        box.appendChild(row);
+      });
+    }
+
+    async function startVerifyLoop() {
+      const workspace = document.getElementById("loop-workspace").value.trim();
+      const goal = document.getElementById("loop-goal").value.trim();
+      const user_script = document.getElementById("loop-script").value.trim();
+      const verifyRaw = document.getElementById("loop-verify").value.trim();
+      const model = document.getElementById("loop-model").value || null;
+      const max_iterations = Number(document.getElementById("loop-iters").value || 3);
+      if (!workspace || !goal) {
+        showToast("Enter workspace path and build goal!");
+        return;
+      }
+      const res = await fetch(SERVER + "/api/v1/loops", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspace,
+          goal,
+          user_script,
+          verify_commands: verifyRaw ? [verifyRaw] : [],
+          max_iterations,
+          model,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Failed to start loop");
+        return;
+      }
+      const loopId = data.loop.id;
+      renderLoopJob(data.loop);
+      clearInterval(_loopPollTimer);
+      _loopPollTimer = setInterval(async () => {
+        const poll = await fetch(SERVER + `/api/v1/loops/${encodeURIComponent(loopId)}`).then(r => r.json());
+        if (poll.loop) {
+          renderLoopJob(poll.loop);
+          if (!["queued", "running"].includes(poll.loop.status)) {
+            clearInterval(_loopPollTimer);
+            _loopPollTimer = null;
+            showToast(`Verify loop ${poll.loop.status.toUpperCase()}`);
+          }
+        }
+      }, 2000);
+    }
+
     /* ── Tabbed Controller Logic ────────────────────────────────── */
     function switchPanelTab(tabName) {
       document.querySelectorAll(".panel-tab").forEach(tab => {
@@ -2929,11 +3138,13 @@
       });
       document.getElementById(`tab-content-${tabName}`).classList.add("active");
 
-      const idx = { traps: 0, history: 1, specs: 2 }[tabName];
+      const idx = { traps: 0, builder: 1, history: 2, specs: 3 }[tabName] ?? 0;
       document.getElementById("tab-slider").style.transform = `translateX(${idx * 100}%)`;
 
       if (tabName === "traps") {
         loadTraps();
+      } else if (tabName === "builder") {
+        loadBuilderModels();
       } else if (tabName === "history") {
         loadCommandHistory();
       } else if (tabName === "specs") {
@@ -2944,52 +3155,37 @@
     async function loadSystemSpecs() {
       const container = document.getElementById("specs-list");
       if (!container) return;
-      container.innerHTML = "Loading specs...";
+      container.replaceChildren(_emptyNote("Loading specs..."));
       try {
         const res = await fetch(SERVER + "/sysinfo");
         if (!res.ok) throw new Error("Failed to fetch specs");
         const data = await res.json();
-
-        container.innerHTML = `
-          <div class="spec-row">
-            <span class="spec-name">Operating System</span>
-            <span class="spec-value">${data.os || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">OS Version</span>
-            <span class="spec-value">${data.version || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">Processor</span>
-            <span class="spec-value">${data.processor || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">Architecture</span>
-            <span class="spec-value">${data.machine || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">System Memory</span>
-            <span class="spec-value">${data.ram || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">Hostname</span>
-            <span class="spec-value">${data.hostname || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">Python Version</span>
-            <span class="spec-value">${data.python || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">System Time</span>
-            <span class="spec-value">${data.time || "Unknown"}</span>
-          </div>
-          <div class="spec-row">
-            <span class="spec-name">System Date</span>
-            <span class="spec-value">${data.date || "Unknown"}</span>
-          </div>
-        `;
-      } catch (err) {
-        container.innerHTML = '<div style="color:var(--danger)">Error loading system specifications.</div>';
+        const rows = [
+          ["Operating System", data.os],
+          ["OS Version", data.version],
+          ["Processor", data.processor],
+          ["Architecture", data.machine],
+          ["System Memory", data.ram],
+          ["Hostname", data.hostname],
+          ["Python Version", data.python],
+          ["System Time", data.time],
+          ["System Date", data.date],
+        ];
+        container.replaceChildren();
+        rows.forEach(([label, val]) => {
+          const row = document.createElement("div");
+          row.className = "spec-row";
+          const k = document.createElement("span");
+          k.className = "spec-name";
+          k.textContent = label;
+          const v = document.createElement("span");
+          v.className = "spec-value";
+          v.textContent = val || "Unknown";
+          row.append(k, v);
+          container.appendChild(row);
+        });
+      } catch {
+        container.replaceChildren(_emptyNote("Error loading system specifications.", "var(--danger)"));
       }
     }
 

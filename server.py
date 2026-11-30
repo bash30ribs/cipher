@@ -13,7 +13,55 @@ import webbrowser
 import threading
 from pathlib import Path
 from datetime import datetime
+
+def _has_pkg(name: str) -> bool:
+    try:
+        import importlib.util
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+def _ensure_project_venv() -> None:
+    """Re-exec with the project's .venv Python if dependencies aren't importable."""
+    if os.environ.get("CIPHER_VENV_BOOTSTRAPPED") == "1":
+        return
+    if not sys.argv or sys.argv[0] in ("-c", "-"):
+        return
+    if all(_has_pkg(pkg) for pkg in ("dotenv", "flask", "flask_cors", "psutil", "requests", "pydantic")):
+        return
+    root = Path(__file__).resolve().parent
+    candidates = [
+        root / ".venv" / ("Scripts" if os.name == "nt" else "bin") / ("python.exe" if os.name == "nt" else "python"),
+        root / ".venv" / "bin" / "python3",
+    ]
+    venv_python = next((p for p in candidates if p.is_file()), None)
+    if venv_python is None:
+        return
+    env = dict(os.environ, CIPHER_VENV_BOOTSTRAPPED="1")
+    argv = [str(venv_python), *sys.argv]
+    if os.name == "nt":
+        raise SystemExit(subprocess.call(argv, env=env))
+    os.execve(str(venv_python), argv, env)
+
+_ensure_project_venv()
+
 from dotenv import load_dotenv
+import shutil as _shutil
+
+from cipher_llm import (
+    LocalPrivacyError,
+    chat_completion as _local_llm_chat,
+    list_local_models as _list_local_models,
+    load_llm_settings as _load_llm_settings,
+    resolve_model as _resolve_local_model,
+    save_llm_settings as _save_llm_settings,
+)
+from cipher_loop import (
+    LaunchProbeSpec,
+    LoopManager,
+    LoopRequest,
+    WorkspaceGuardError,
+)
 
 # ── Offline & Connectivity Helpers ───────────────────────────────────────────
 def check_internet_connection(timeout: float = 1.0) -> bool:
@@ -80,31 +128,32 @@ try:
 except ImportError:
     _pyperclip = None
 
-from flask import Flask, request, jsonify, send_from_directory, redirect, url_for
+from flask import Flask, Response, request, jsonify, redirect, url_for
 from flask_cors import CORS
-from google import genai
-from google.genai import types
 
 # ── Load environment ──────────────────────────────────────────────────────────
 load_dotenv()
-API_KEY = (os.getenv("GEMINI_API_KEY") or os.getenv("API_KEY") or "").strip()
-if not API_KEY:
-    print("[CIPHER] WARNING: GEMINI_API_KEY/API_KEY not set in environment or .env file.")
 
-client = None
-if API_KEY:
-    try:
-        client = genai.Client(api_key=API_KEY)
-    except Exception as e:
-        print(f"[CIPHER] ERROR initializing Gemini client: {e}")
-
-# ── Flask & CORS ──────────────────────────────────────────────────────────────
+# ── Flask & Loopback-Only CORS (zero third-party cross-site access) ──────────
 app = Flask(__name__, static_folder='docs', static_url_path='')
-CORS(app, resources={r"/*": {"origins": "*"}})
+CORS(
+    app,
+    resources={
+        r"/*": {
+            "origins": [
+                r"http://127\.0\.0\.1(:\d+)?",
+                r"http://localhost(:\d+)?",
+                r"https://127\.0\.0\.1(:\d+)?",
+                r"https://localhost(:\d+)?",
+            ]
+        }
+    },
+)
 
-# ── Chat history (in-memory) ────────────────────────────────────────────────
+# ── Chat history (in-memory, local-only) ─────────────────────────────────────
 chat_history = []
 chat_lock = threading.Lock()
+loop_manager = LoopManager()
 
 # ── OS detection ──────────────────────────────────────────────────────────────
 OS = platform.system()  # 'Windows' | 'Darwin' | 'Linux'
@@ -224,14 +273,40 @@ SITE_MAP = {
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
-def run_cmd(cmd: str) -> bool:
-    """Run a shell command silently. Returns True on success."""
+def run_cmd(cmd) -> bool:
+    """Run a command silently without shell injection where possible. Returns True on success."""
     try:
-        subprocess.Popen(cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if isinstance(cmd, (list, tuple)):
+            subprocess.Popen(list(cmd), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(cmd, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return True
     except Exception as e:
         print(f"[CIPHER] CMD error: {e}")
         return False
+
+
+def _linux_launch_command(name: str) -> list[str] | None:
+    """Resolve installed Linux desktop application commands safely without hardcoding missing GNOME bins."""
+    aliases: dict[str, list[list[str]]] = {
+        "terminal": [["kitty"], ["alacritty"], ["foot"], ["wezterm"], ["gnome-terminal"], ["konsole"], ["xterm"]],
+        "cmd": [["kitty"], ["alacritty"], ["foot"], ["wezterm"], ["gnome-terminal"], ["konsole"], ["xterm"]],
+        "browser": [["brave"], ["brave-origin"], ["google-chrome"], ["chromium"], ["firefox"]],
+        "chrome": [["google-chrome"], ["chromium"], ["brave"]],
+        "files": [["xdg-open", str(Path.home())], ["thunar"], ["dolphin"], ["nautilus"]],
+        "explorer": [["xdg-open", str(Path.home())], ["thunar"], ["dolphin"], ["nautilus"]],
+        "notepad": [["kate"], ["gedit"], ["mousepad"], ["nano"]],
+        "calculator": [["gnome-calculator"], ["kcalc"], ["qalculate-gtk"]],
+        "task manager": [["htop"], ["btop"], ["gnome-system-monitor"], ["ksysguard"]],
+        "taskmgr": [["htop"], ["btop"], ["gnome-system-monitor"]],
+    }
+    term_env = os.environ.get("TERMINAL")
+    if name in ("terminal", "cmd") and term_env and _shutil.which(term_env):
+        return [term_env]
+    for candidate in aliases.get(name, []):
+        if _shutil.which(candidate[0]):
+            return candidate
+    return None
 
 
 def universal_launch(app_name: str) -> dict:
@@ -393,11 +468,25 @@ def close_app(name: str) -> dict:
                 return {"action": "close_app", "app": name, "reply": f"{name.capitalize()} has been closed."}
 
     elif OS == "Linux" and process_filename:
-        r = subprocess.run(f'pkill -f "{process_filename}"', shell=True, capture_output=True)
-        if r.returncode == 0:
-            return {"action": "close_app", "app": name, "reply": f"{name.capitalize()} has been closed."}
+        safe_proc = re.sub(r'[^A-Za-z0-9._\-+]', '', process_filename)
+        if safe_proc:
+            r = subprocess.run(["pkill", "-x", safe_proc], capture_output=True)
+            if r.returncode == 0:
+                return {"action": "close_app", "app": name, "reply": f"{name.capitalize()} has been closed."}
 
     return {"action": "close_app", "app": name, "reply": f"Could not find a running process for '{name}'. Make sure it is open."}
+
+
+def _hypr_clients() -> list[dict]:
+    """Query Hyprland Wayland clients when running under Hyprland."""
+    if not _shutil.which("hyprctl"):
+        return []
+    try:
+        out = subprocess.check_output(["hyprctl", "clients", "-j"], text=True, timeout=3)
+        data = json.loads(out)
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
 
 
 def close_window_by_title(keyword: str) -> dict:
@@ -416,13 +505,23 @@ def close_window_by_title(keyword: str) -> dict:
             return {"action": "close_window", "reply": f"Could not close '{keyword}': {e}"}
 
     if OS == "Linux":
-        try:
-            r = subprocess.run(["wmctrl", "-c", keyword], capture_output=True, timeout=3)
-            if r.returncode == 0:
-                return {"action": "close_window", "title": keyword, "reply": f"Closing '{keyword}' window."}
-            return {"action": "close_window", "reply": f"No window found matching '{keyword}'."}
-        except Exception as e:
-            return {"action": "close_window", "reply": f"Could not close '{keyword}': {e}"}
+        kw_low = keyword.lower()
+        for client in _hypr_clients():
+            title = str(client.get("title") or "")
+            cls = str(client.get("class") or "")
+            addr = str(client.get("address") or "")
+            if addr and (kw_low in title.lower() or kw_low in cls.lower()):
+                r = subprocess.run(["hyprctl", "dispatch", "closewindow", f"address:{addr}"], capture_output=True, timeout=3)
+                if r.returncode == 0:
+                    return {"action": "close_window", "title": title or cls, "reply": f"Closing '{title or keyword}' window."}
+        if _shutil.which("wmctrl"):
+            try:
+                r = subprocess.run(["wmctrl", "-c", keyword], capture_output=True, timeout=3)
+                if r.returncode == 0:
+                    return {"action": "close_window", "title": keyword, "reply": f"Closing '{keyword}' window."}
+            except Exception as e:
+                return {"action": "close_window", "reply": f"Could not close '{keyword}': {e}"}
+        return {"action": "close_window", "reply": f"No window found matching '{keyword}'."}
 
     try:
         import ctypes
@@ -462,7 +561,7 @@ def open_website(url: str, site_name: str = "") -> dict:
     if not site_name:
         # Derive a clean name from the URL
         site_name = url.replace("https://", "").replace("http://", "").replace("www.", "").split("/")[0].split(".")[0].capitalize()
-    if not IS_CLOUD:
+    if not IS_CLOUD and not os.environ.get("CIPHER_TESTING"):
         webbrowser.open(url)
     return {"action": "open_website", "url": url, "site_name": site_name, "status": "ok"}
 
@@ -473,9 +572,16 @@ def open_app(name: str) -> dict:
         return {"action": "open_app", "app": name, "status": "cloud_unsupported",
                 "reply": f"Opening local applications (like {name.capitalize()}) is only supported when running CIPHER locally on your device."}
     name = name.lower().strip()
+    if OS == "Linux":
+        resolved = _linux_launch_command(name)
+        if resolved:
+            if not os.environ.get("CIPHER_TESTING"):
+                run_cmd(resolved)
+            return {"action": "open_app", "app": name, "status": "ok"}
     cmd = APP_MAP.get(name, {}).get(OS)
     if cmd:
-        run_cmd(cmd)
+        if not os.environ.get("CIPHER_TESTING"):
+            run_cmd(cmd)
         return {"action": "open_app", "app": name, "status": "ok"}
     return {"action": "open_app", "app": name, "status": "not_found"}
 
@@ -547,7 +653,7 @@ _last_screenshot_time = 0
 _screenshot_lock = threading.Lock()
 
 def screenshot() -> dict:
-    """Take a screenshot and save to Desktop. Has a 10-second cooldown to prevent repeat triggers."""
+    """Take a screenshot and save to Desktop. Supports Wayland (grim), X11, macOS, and Windows."""
     if IS_CLOUD:
         return {"action": "screenshot", "status": "error",
                 "reply": "Taking screenshots is only supported when running CIPHER locally on your device."}
@@ -559,55 +665,32 @@ def screenshot() -> dict:
             return {"action": "screenshot", "status": "cooldown",
                     "reply": f"Screenshot taken just now. Please wait {remaining}s before taking another."}
         _last_screenshot_time = now
+    desktop = Path.home() / "Desktop"
+    desktop.mkdir(exist_ok=True)
+    fname = desktop / f"cipher_screenshot_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
+    if OS == "Linux":
+        for tool in (["grim", str(fname)], ["scrot", str(fname)], ["gnome-screenshot", "-f", str(fname)]):
+            if _shutil.which(tool[0]):
+                try:
+                    subprocess.run(tool, check=True, timeout=5)
+                    return {"action": "screenshot", "path": str(fname), "status": "ok",
+                            "reply": f"Screenshot saved to Desktop as {fname.name}."}
+                except Exception:
+                    continue
+    elif OS == "Darwin":
+        try:
+            subprocess.run(["screencapture", str(fname)], check=True, timeout=5)
+            return {"action": "screenshot", "path": str(fname), "status": "ok",
+                    "reply": f"Screenshot saved to Desktop as {fname.name}."}
+        except Exception:
+            pass
     try:
         from PIL import ImageGrab
-        desktop = Path.home() / "Desktop"
-        desktop.mkdir(exist_ok=True)
-        fname = desktop / f"cipher_screenshot_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
         img = ImageGrab.grab()
         img.save(fname)
         return {"action": "screenshot", "path": str(fname), "status": "ok",
                 "reply": f"Screenshot saved to Desktop as {fname.name}."}
-    except ImportError:
-        desktop = Path.home() / "Desktop"
-        desktop.mkdir(exist_ok=True)
-        fname = desktop / f"cipher_screenshot_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
-        if OS == "Darwin":
-            try:
-                subprocess.run(["screencapture", str(fname)], check=True, timeout=5)
-                return {"action": "screenshot", "path": str(fname), "status": "ok",
-                        "reply": f"Screenshot saved to Desktop as {fname.name}."}
-            except Exception:
-                pass
-        elif OS == "Linux":
-            for tool in [["scrot", str(fname)], ["gnome-screenshot", "-f", str(fname)]]:
-                try:
-                    subprocess.run(tool, check=True, timeout=5)
-                    return {"action": "screenshot", "path": str(fname), "status": "ok",
-                            "reply": f"Screenshot saved to Desktop as {fname.name}."}
-                except Exception:
-                    continue
-        return {"action": "screenshot", "status": "error", "detail": "Pillow not installed",
-                "reply": "Screenshot failed: install Pillow (pip install pillow)."}
     except Exception as e:
-        desktop = Path.home() / "Desktop"
-        desktop.mkdir(exist_ok=True)
-        fname = desktop / f"cipher_screenshot_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
-        if OS == "Darwin":
-            try:
-                subprocess.run(["screencapture", str(fname)], check=True, timeout=5)
-                return {"action": "screenshot", "path": str(fname), "status": "ok",
-                        "reply": f"Screenshot saved to Desktop as {fname.name}."}
-            except Exception:
-                pass
-        elif OS == "Linux":
-            for tool in [["scrot", str(fname)], ["gnome-screenshot", "-f", str(fname)]]:
-                try:
-                    subprocess.run(tool, check=True, timeout=5)
-                    return {"action": "screenshot", "path": str(fname), "status": "ok",
-                            "reply": f"Screenshot saved to Desktop as {fname.name}."}
-                except Exception:
-                    continue
         return {"action": "screenshot", "status": "error", "detail": str(e),
                 "reply": f"Screenshot failed: {e}"}
 
@@ -692,7 +775,12 @@ def set_volume(level: int) -> dict:
         run_cmd(f"osascript -e 'set volume output volume {level}'")
         reply = f"Volume set to {level}%."
     elif OS == "Linux":
-        run_cmd(f"amixer -q sset Master {level}%")
+        if _shutil.which("wpctl"):
+            run_cmd(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{level}%"])
+        elif _shutil.which("pactl"):
+            run_cmd(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{level}%"])
+        else:
+            run_cmd(["amixer", "-q", "sset", "Master", f"{level}%"])
         reply = f"Volume set to {level}%."
     else:
         reply = f"Volume control not supported on {OS}."
@@ -737,6 +825,36 @@ def get_volume() -> dict:
         except Exception as e:
             return {"action": "get_volume", "status": "error", "reply": f"Could not read volume on macOS: {e}"}
     elif OS == "Linux":
+        if _shutil.which("wpctl"):
+            try:
+                out = subprocess.check_output(["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"], text=True, timeout=3)
+                wp_m = re.search(r"Volume:\s*([0-9.]+)", out)
+                if wp_m:
+                    level = max(0, min(150, round(float(wp_m.group(1)) * 100)))
+                    muted = "[MUTED]" in out.upper()
+                    mute_str = " (muted)" if muted else ""
+                    return {
+                        "action": "get_volume",
+                        "status": "ok",
+                        "level": level,
+                        "muted": muted,
+                        "reply": f"🔊 Current system volume is {level}%{mute_str}.",
+                    }
+                vol_m = re.search(r'\[(\d+)%\]', out)
+                mute_m = re.search(r'\[(on|off)\]', out)
+                if vol_m:
+                    level = int(vol_m.group(1))
+                    muted = (mute_m.group(1).lower() == "off") if mute_m else False
+                    mute_str = " (muted)" if muted else ""
+                    return {
+                        "action": "get_volume",
+                        "status": "ok",
+                        "level": level,
+                        "muted": muted,
+                        "reply": f"🔊 Current system volume is {level}%{mute_str}.",
+                    }
+            except Exception:
+                pass
         try:
             out = subprocess.check_output(["amixer", "sget", "Master"], text=True, timeout=3)
             vol_m = re.search(r'\[(\d+)%\]', out)
@@ -1208,13 +1326,24 @@ def switch_to_window(keyword: str) -> dict:
             return {"action": "switch_window", "status": "error", "reply": f"Couldn't switch application on macOS: {e}"}
 
     if OS == "Linux":
+        kw_low = keyword.lower()
+        for client in _hypr_clients():
+            title = str(client.get("title") or "")
+            cls = str(client.get("class") or "")
+            addr = str(client.get("address") or "")
+            if addr and (kw_low in title.lower() or kw_low in cls.lower()):
+                r = subprocess.run(["hyprctl", "dispatch", "focuswindow", f"address:{addr}"], capture_output=True, timeout=3)
+                if r.returncode == 0:
+                    return {"action": "switch_window", "status": "ok", "reply": f"Switched to '{title or keyword}' window."}
         try:
-            r = subprocess.run(["wmctrl", "-a", keyword], capture_output=True, timeout=3)
-            if r.returncode == 0:
-                return {"action": "switch_window", "status": "ok", "reply": f"Switched to '{keyword}' window."}
-            r2 = subprocess.run(["xdotool", "search", "--name", keyword, "windowactivate"], capture_output=True, timeout=3)
-            if r2.returncode == 0:
-                return {"action": "switch_window", "status": "ok", "reply": f"Switched to '{keyword}' window."}
+            if _shutil.which("wmctrl"):
+                r = subprocess.run(["wmctrl", "-a", keyword], capture_output=True, timeout=3)
+                if r.returncode == 0:
+                    return {"action": "switch_window", "status": "ok", "reply": f"Switched to '{keyword}' window."}
+            if _shutil.which("xdotool"):
+                r2 = subprocess.run(["xdotool", "search", "--name", keyword, "windowactivate"], capture_output=True, timeout=3)
+                if r2.returncode == 0:
+                    return {"action": "switch_window", "status": "ok", "reply": f"Switched to '{keyword}' window."}
             return {"action": "switch_window", "status": "not_found", "reply": f"No window found matching '{keyword}'."}
         except Exception as e:
             return {"action": "switch_window", "status": "error", "reply": f"Couldn't switch window on Linux: {e}"}
@@ -1261,15 +1390,21 @@ def get_running_apps() -> dict:
             return {"action": "running_apps", "apps": [], "reply": f"Couldn't get running applications on macOS: {e}"}
 
     if OS == "Linux":
-        try:
-            out = subprocess.check_output(["wmctrl", "-l"], text=True, timeout=3)
-            apps = []
-            for line in out.splitlines():
-                parts = line.split(None, 3)
-                if len(parts) >= 4 and parts[3].strip():
-                    apps.append(parts[3].strip())
+        hypr = _hypr_clients()
+        if hypr:
+            apps = [str(c.get("title") or c.get("class") or "").strip() for c in hypr if c.get("title") or c.get("class")]
             if apps:
                 return {"action": "running_apps", "apps": apps, "reply": f"Found {len(apps)} visible windows: {', '.join(apps[:5])}."}
+        try:
+            if _shutil.which("wmctrl"):
+                out = subprocess.check_output(["wmctrl", "-l"], text=True, timeout=3)
+                apps = []
+                for line in out.splitlines():
+                    parts = line.split(None, 3)
+                    if len(parts) >= 4 and parts[3].strip():
+                        apps.append(parts[3].strip())
+                if apps:
+                    return {"action": "running_apps", "apps": apps, "reply": f"Found {len(apps)} visible windows: {', '.join(apps[:5])}."}
         except Exception:
             pass
         if _psutil:
@@ -1504,7 +1639,12 @@ def route_intent(text: str):
         if OS == "Darwin":
             run_cmd("osascript -e 'set volume output muted true'")
         elif OS == "Linux":
-            run_cmd("amixer -q sset Master mute")
+            if _shutil.which("wpctl"):
+                run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "1"])
+            elif _shutil.which("pactl"):
+                run_cmd(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "1"])
+            else:
+                run_cmd(["amixer", "-q", "sset", "Master", "mute"])
         elif OS == "Windows":
             ep = _get_windows_volume_endpoint()
             if ep:
@@ -1520,7 +1660,12 @@ def route_intent(text: str):
         if OS == "Darwin":
             run_cmd("osascript -e 'set volume output muted false'")
         elif OS == "Linux":
-            run_cmd("amixer -q sset Master unmute")
+            if _shutil.which("wpctl"):
+                run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"])
+            elif _shutil.which("pactl"):
+                run_cmd(["pactl", "set-sink-mute", "@DEFAULT_SINK@", "0"])
+            else:
+                run_cmd(["amixer", "-q", "sset", "Master", "unmute"])
         elif OS == "Windows":
             ep = _get_windows_volume_endpoint()
             if ep:
@@ -1794,7 +1939,7 @@ def route_intent(text: str):
             "reply": "Hello! I am CIPHER, your desktop AI assistant. How can I help you today? Say 'help' to see available commands."
         }
 
-    return None  # Not handled locally -> fall through to Gemini
+    return None  # Not handled locally -> fall through to Local On-Device LLM
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -1806,21 +1951,50 @@ def index():
 
 @app.route("/health", methods=["GET"])
 def health():
+    llm_info = _list_local_models(timeout=1.0)
+    active_model = _resolve_local_model("chat")
     return jsonify({
         "status": "ok",
         "app": "CIPHER",
-        "version": "2.5",
+        "version": "3.0",
+        "api_version": "1",
         "os": OS,
         "cloud": IS_CLOUD,
-        "online": check_internet_connection(),
-        "gemini_configured": bool(client)
+        "online": True,
+        "local_llm": {
+            "available": llm_info["available"],
+            "endpoint": llm_info["endpoint"],
+            "active_model": active_model,
+            "model_count": len(llm_info["models"]),
+        },
+        "privacy": {
+            "local_only": True,
+            "third_party_cloud": False,
+        },
+    })
+
+
+@app.route("/api/v1/meta", methods=["GET"])
+def api_v1_meta():
+    llm_info = _list_local_models(timeout=1.0)
+    return jsonify({
+        "ok": True,
+        "api_version": "1",
+        "app": "CIPHER",
+        "version": "3.0",
+        "os": OS,
+        "local_llm": llm_info,
+        "settings": _load_llm_settings(),
+        "capabilities": ["jarvis-os", "local-ollama", "traps", "agy-verify-loop", "wayland-hyprland", "pipewire"],
+        "privacy": {"local_only": True, "third_party_cloud": False},
     })
 
 
 @app.route("/app")
 def serve_app():
-    """Serve the app interface at http://localhost:5000/app"""
-    return send_from_directory(Path(__file__).parent / 'docs', 'app.html')
+    """Serve the app interface at http://127.0.0.1:5000/app."""
+    html = (Path(__file__).parent / "docs" / "app.html").read_bytes()
+    return Response(html, mimetype="text/html; charset=utf-8")
 
 
 @app.route("/cipher.html")
@@ -1831,14 +2005,16 @@ def legacy_cipher_html():
 
 @app.route("/landing")
 def landing():
-    """Serve the landing/docs page at http://localhost:5000/landing"""
-    return send_from_directory(Path(__file__).parent / 'docs', 'index.html')
+    """Serve the landing/docs page at http://127.0.0.1:5000/landing."""
+    html = (Path(__file__).parent / "docs" / "index.html").read_bytes()
+    return Response(html, mimetype="text/html; charset=utf-8")
 
 
 @app.route("/cipher_logo.png")
 def serve_logo():
-    """Serve the logo so the app interface finds it."""
-    return send_from_directory(Path(__file__).parent / 'docs' / 'images', 'logo.png')
+    """Serve the logo cleanly without leaving open file descriptors."""
+    img = (Path(__file__).parent / "docs" / "images" / "logo.png").read_bytes()
+    return Response(img, mimetype="image/png")
 
 
 # ── Trap helpers ──────────────────────────────────────────────────────────────
@@ -1867,14 +2043,11 @@ def execute_trap(trap: dict) -> dict:
 
     for app_name in trap.get("apps", []):
         name_lower = app_name.lower().strip()
-        # Try APP_MAP first
-        cmd = APP_MAP.get(name_lower, {}).get(OS)
-        if cmd:
-            success = run_cmd(cmd)
-            if success:
+        if name_lower in APP_MAP:
+            res = open_app(name_lower)
+            if res.get("status") == "ok":
                 opened.append(app_name)
                 continue
-        # Universal fallback
         result = universal_launch(app_name)
         if result.get("status") == "ok":
             opened.append(app_name)
@@ -1993,14 +2166,13 @@ def chat():
 
     print(f"[CIPHER] Received: {user_input}")
 
-    # ── "answer this" / "ask ai" bypass → skip local routing, force Gemini ─────
+    # ── "answer this" / "ask ai" bypass → skip local routing, query local LLM ───
     answer_this = re.match(
-        r'^(?:answer\s+this|ask\s+ai|ask\s+gemini|ai\s+ask|gemini\s+answer|ai\s+answer)\s*[:\-]?\s*(.+)',
+        r'^(?:answer\s+this|ask\s+ai|ask\s+cipher|ai\s+ask|ai\s+answer)\s*[:\-]?\s*(.+)',
         user_input, re.IGNORECASE
     )
     if answer_this:
         user_input = answer_this.group(1).strip()
-        # fall straight through to Gemini below (skip local intent)
     else:
         # 1. Try local intent
         local = route_intent(user_input)
@@ -2020,53 +2192,124 @@ def chat():
                 return jsonify({"reply": result["reply"], "action": "trap_run", "meta": result})
             return jsonify({"reply": f"Trap '{trap_name}' doesn't exist. Create it in the Trap Manager.", "action": "trap_run"})
 
-    # 2. Fall back to Gemini
-    print("[CIPHER] Forwarding to Gemini...")
-    if not client:
-        return jsonify({
-            "reply": "I am not configured with a Gemini API key yet. Please add your GEMINI_API_KEY environment variable on your Railway service dashboard, then redeploy.",
-            "error": "GEMINI_API_KEY is missing"
-        }), 500
+    # 2. Fall back to 100% On-Device Local Ollama LLM (zero third-party calls)
+    requested_model = (data.get("model") or "").strip() or None
     try:
         with chat_lock:
-            chat_history.append({"role": "user", "parts": [{"text": user_input}]})
-            response = client.models.generate_content(
-                model="gemini-2.0-flash",
-                contents=chat_history,
-                config=types.GenerateContentConfig(
-                    system_instruction=(
-                        "You are CIPHER, a fast, intelligent desktop AI assistant. "
-                        "Respond concisely and helpfully. Never refuse basic desktop assistant tasks."
-                    ),
+            chat_history.append({"role": "user", "content": user_input})
+            if len(chat_history) > 24:
+                chat_history[:] = chat_history[-24:]
+            llm_res = _local_llm_chat(
+                list(chat_history),
+                model=requested_model,
+                system_prompt=(
+                    "You are CIPHER, a fast, privacy-first on-device Jarvis AI assistant running locally on the user's laptop. "
+                    "Respond concisely, practically, and accurately."
                 ),
+                purpose="chat",
+                timeout=90.0,
             )
-            reply = response.text.strip()
-            chat_history.append({"role": "model", "parts": [{"text": reply}]})
-        print(f"[CIPHER] Gemini replied: {reply[:100]}...")
-        return jsonify({"reply": reply, "action": "gemini"})
+            reply = llm_res["content"]
+            chat_history.append({"role": "assistant", "content": reply})
+        return jsonify({
+            "reply": reply,
+            "action": "local_llm",
+            "model": llm_res["model"],
+            "local_only": True,
+        })
+    except LocalPrivacyError as exc:
+        with chat_lock:
+            if chat_history and chat_history[-1]["role"] == "user":
+                chat_history.pop()
+        return jsonify({"error": str(exc), "reply": f"Blocked by local privacy guard: {exc}"}), 403
     except Exception as e:
-        print(f"[CIPHER] Gemini error: {e}")
-        # Remove last user message from history on error
-        if chat_history and chat_history[-1]["role"] == "user":
-            chat_history.pop()
-        if is_offline_error(e):
-            return jsonify({
-                "reply": (
-                    "📡 You are currently offline (no internet connection).\n\n"
-                    "CIPHER Offline Mode is active! You can still control your PC with local commands:\n"
-                    "• Launch apps ('open notepad', 'launch calculator', 'open powershell')\n"
-                    "• Volume & Media ('volume 60', 'mute', 'unmute', 'next track')\n"
-                    "• System stats & hardware ('battery status', 'cpu usage', 'system info')\n"
-                    "• Utilities ('take a screenshot', 'lock screen', 'note: <text>', 'read notes')\n"
-                    "• Math & calculations ('calculate 25 * 4', 'what is 100 / 5')\n"
-                    "• Clipboard ('read clipboard', 'copy <text>')\n"
-                    "• Traps ('run trap beast')\n"
-                    "• Date & time ('what time is it', 'what is today's date')"
-                ),
-                "action": "offline_mode",
-                "offline": True
-            }), 200
-        return jsonify({"error": str(e), "reply": "Sorry, I ran into an error with Gemini."}), 500
+        with chat_lock:
+            if chat_history and chat_history[-1]["role"] == "user":
+                chat_history.pop()
+        return jsonify({
+            "reply": (
+                f"Local on-device LLM is unreachable ({e}).\n\n"
+                "Start local Ollama on this laptop (`ollama serve`) or use any local desktop command directly."
+            ),
+            "action": "offline_mode",
+            "offline": True,
+            "error": str(e),
+        }), 200
+
+
+@app.route("/api/v1/llm/models", methods=["GET"])
+def api_llm_models():
+    info = _list_local_models(timeout=2.0)
+    settings = _load_llm_settings()
+    return jsonify({
+        "ok": True,
+        "api_version": "1",
+        "available": info["available"],
+        "endpoint": info["endpoint"],
+        "models": info["models"],
+        "chat_model": settings.get("chat_model") or _resolve_local_model("chat"),
+        "critic_model": settings.get("critic_model") or _resolve_local_model("critic"),
+        "error": info["error"],
+    })
+
+
+@app.route("/api/v1/llm/config", methods=["POST"])
+def api_llm_config():
+    data = request.get_json(silent=True) or {}
+    saved = _save_llm_settings(
+        chat_model=data.get("chat_model"),
+        critic_model=data.get("critic_model"),
+    )
+    return jsonify({"ok": True, "api_version": "1", "settings": saved})
+
+
+@app.route("/api/v1/loops", methods=["GET"])
+def api_list_loops():
+    jobs = [j.model_dump() for j in loop_manager.list_jobs()]
+    return jsonify({"ok": True, "api_version": "1", "loops": jobs})
+
+
+@app.route("/api/v1/loops", methods=["POST"])
+def api_start_loop():
+    data = request.get_json(silent=True) or {}
+    run_sync = bool(data.pop("sync", False))
+    try:
+        probe_raw = data.get("launch_probe")
+        probe = LaunchProbeSpec.model_validate(probe_raw) if probe_raw else None
+        req = LoopRequest(
+            workspace=data.get("workspace", ""),
+            goal=data.get("goal", ""),
+            user_script=data.get("user_script", ""),
+            verify_commands=data.get("verify_commands") or [],
+            launch_probe=probe,
+            max_iterations=int(data.get("max_iterations", 3)),
+            model=data.get("model"),
+            mode=data.get("mode", "accept-edits"),
+            sandbox=bool(data.get("sandbox", True)),
+        )
+        job = loop_manager.execute_sync(req) if run_sync else loop_manager.start_async(req)
+        return jsonify({"ok": True, "api_version": "1", "loop": job.model_dump()})
+    except (WorkspaceGuardError, ValueError) as exc:
+        return jsonify({"ok": False, "api_version": "1", "error": str(exc)}), 422
+    except Exception as exc:
+        return jsonify({"ok": False, "api_version": "1", "error": str(exc)}), 400
+
+
+@app.route("/api/v1/loops/<loop_id>", methods=["GET"])
+def api_get_loop(loop_id):
+    job = loop_manager.get_job(loop_id)
+    if not job:
+        return jsonify({"ok": False, "api_version": "1", "error": f"Unknown loop id: {loop_id}"}), 404
+    return jsonify({"ok": True, "api_version": "1", "loop": job.model_dump()})
+
+
+@app.route("/api/v1/loops/<loop_id>/cancel", methods=["POST"])
+def api_cancel_loop(loop_id):
+    ok = loop_manager.cancel_job(loop_id)
+    if not ok:
+        return jsonify({"ok": False, "api_version": "1", "error": f"Unknown loop id: {loop_id}"}), 404
+    job = loop_manager.get_job(loop_id)
+    return jsonify({"ok": True, "api_version": "1", "loop": job.model_dump() if job else None})
 
 
 @app.route("/reset", methods=["POST"])
@@ -2153,27 +2396,42 @@ def _build_local_reply(result: dict) -> str:
 
 if __name__ == "__main__":
     import sys
+    import argparse
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-    port = int(os.environ.get("PORT", 5000))
+    parser = argparse.ArgumentParser(description="CIPHER On-Device Jarvis & Antigravity Orchestrator")
+    parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 5000)))
+    ssl_group = parser.add_mutually_exclusive_group()
+    ssl_group.add_argument("--ssl", action="store_true", default=False, help="Serve over ad-hoc HTTPS")
+    ssl_group.add_argument("--no-ssl", action="store_false", dest="ssl", help="Serve over plain HTTP (default)")
+    args = parser.parse_args()
+
+    port = args.port
+    host = args.host
+    protocol = "https" if args.ssl else "http"
     print("="*36)
     print("   CIPHER  --  Desktop AI Engine   ")
     print(f"   OS: {OS}")
     print(f"   Port: {port}")
+    print(f"   Protocol: {protocol.upper()}")
     print(f"   Time: {datetime.now().strftime('%H:%M:%S')}")
     if IS_CLOUD:
         print("   Mode: CLOUD (Action features disabled)")
     print("="*36)
     print()
     print(f"[CIPHER] Server starting on port {port}")
-    print(f"[CIPHER] Open the app at: https://localhost:{port}/app")
-    print("[CIPHER] API ready at:    https://localhost:{}/chat".format(port))
-    print("[CIPHER] NOTE: Your browser may warn you about an unsafe certificate.")
-    print("         Click 'Advanced' -> 'Proceed to localhost' to continue.")
+    print(f"[CIPHER] Open the app at: {protocol}://localhost:{port}/app")
+    print(f"[CIPHER] API ready at:    {protocol}://localhost:{port}/chat")
+    if args.ssl:
+        print("[CIPHER] NOTE: Your browser may warn you about an unsafe certificate.")
+        print("         Click 'Advanced' -> 'Proceed to localhost' to continue.")
     print()
-    try:
-        app.run(host="0.0.0.0", port=port, debug=False, ssl_context='adhoc')
-    except Exception as e:
-        print(f"[CIPHER] ERROR starting HTTPS server: {e}")
-        print("         Please ensure you have installed: pip install pyopenssl cryptography")
-        print("         Falling back to HTTP (mic permissions will NOT be saved)...")
-        app.run(host="0.0.0.0", port=port, debug=False)
+    if args.ssl:
+        try:
+            app.run(host=host, port=port, debug=False, ssl_context='adhoc')
+        except Exception as e:
+            print(f"[CIPHER] ERROR starting HTTPS server: {e}")
+            print("         Falling back to HTTP...")
+            app.run(host=host, port=port, debug=False)
+    else:
+        app.run(host=host, port=port, debug=False)
