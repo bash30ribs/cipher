@@ -4,8 +4,8 @@
 
 .PHONY: all setup run open clean test help
 
-PYTHON   := python3
-PIP      := pip3
+PYTHON   := $(shell command -v python3 >/dev/null 2>&1 && echo python3 || echo python)
+PIP      := $(shell command -v pip3 >/dev/null 2>&1 && echo pip3 || echo pip)
 ENV_FILE := .env
 BROWSER_OPEN := $(shell \
 	if command -v xdg-open >/dev/null 2>&1; then echo xdg-open; \

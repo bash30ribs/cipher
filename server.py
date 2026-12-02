@@ -892,19 +892,26 @@ def get_weather(city: str) -> dict:
     if not _requests:
         return {"action": "weather", "reply": "Weather unavailable: install requests."}
     try:
-        city_q = city.replace(' ', '+')
+        clean_city = (city or "").strip()
+        is_auto = not clean_city or clean_city.lower() == "auto"
+        city_q = "" if is_auto else clean_city.replace(' ', '+')
         r = _requests.get(f"https://wttr.in/{city_q}?format=j1", timeout=5)
         r.raise_for_status()
         j = r.json()
         cur = j['current_condition'][0]
-        desc = cur['weatherDesc'][0]['value']
+        desc = (cur['weatherDesc'][0]['value'] or "").strip()
         temp_c = cur['temp_C']
         feels = cur['FeelsLikeC']
         humidity = cur['humidity']
         wind = cur['windspeedKmph']
-        reply = (f"Weather in {city.title()}: {desc}, {temp_c}°C "
+        display_city = clean_city.title()
+        if is_auto:
+            area = (j.get("nearest_area") or [{}])[0]
+            area_vals = area.get("areaName") or [{}]
+            display_city = (area_vals[0].get("value") or "Current Location").strip()
+        reply = (f"Weather in {display_city}: {desc}, {temp_c}°C "
                  f"(feels like {feels}°C). Humidity {humidity}%, Wind {wind} km/h.")
-        return {"action": "weather", "reply": reply, "status": "ok"}
+        return {"action": "weather", "city": display_city, "reply": reply, "status": "ok"}
     except Exception as e:
         if is_offline_error(e):
             return {
@@ -1749,13 +1756,15 @@ def route_intent(text: str):
         return {"action": "clear", "reply": "Chat history cleared."}
 
     # ── Weather ──────────────────────────────────────────────────────
-    weather_m = re.search(r'(?:weather|temperature|forecast|how(?:\'s| is) the weather)\s+(?:in|at|for)?\s*([a-z\s]+?)\s*$', t)
+    if re.match(r'^(?:weather|temperature|forecast|how(?:\'s| is) the weather)(?:\s+(?:in|at|for|here|today|now|outside))?$', t):
+        return get_weather("auto")
+    weather_m = re.search(r'(?:weather|temperature|forecast|how(?:\'s| is) the weather)\s+(?:in|at|for)\s+([a-z\s]{2,})$', t)
+    if not weather_m:
+        weather_m = re.search(r'^(?:weather|temperature|forecast)\s+([a-z\s]{2,})$', t)
     if weather_m:
         city = weather_m.group(1).strip()
-        if city and len(city) >= 2:
+        if city and city not in {"in", "at", "for", "here", "today", "now", "the", "my", "outside"}:
             return get_weather(city)
-    if re.search(r'^(?:weather|weather here|weather today|current weather)$', t):
-        return get_weather("auto")  # wttr.in auto-detects by IP
 
     # ── Clipboard ─────────────────────────────────────────────────
     if any(kw in t for kw in ["clear clipboard", "empty clipboard", "erase clipboard", "clear my clipboard"]):
@@ -2427,6 +2436,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="CIPHER On-Device Jarvis & Antigravity Orchestrator")
     parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 5000)))
+    parser.add_argument("--open", action="store_true", help="Open the console UI in the default browser after startup")
     ssl_group = parser.add_mutually_exclusive_group()
     ssl_group.add_argument("--ssl", action="store_true", default=False, help="Serve over ad-hoc HTTPS")
     ssl_group.add_argument("--no-ssl", action="store_false", dest="ssl", help="Serve over plain HTTP (default)")
@@ -2448,6 +2458,8 @@ if __name__ == "__main__":
     print(f"[CIPHER] Server starting on port {port}")
     print(f"[CIPHER] Open the app at: {protocol}://localhost:{port}/app")
     print(f"[CIPHER] API ready at:    {protocol}://localhost:{port}/chat")
+    if args.open:
+        threading.Timer(1.2, lambda: webbrowser.open(f"{protocol}://localhost:{port}/app")).start()
     if args.ssl:
         print("[CIPHER] NOTE: Your browser may warn you about an unsafe certificate.")
         print("         Click 'Advanced' -> 'Proceed to localhost' to continue.")
