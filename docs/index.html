@@ -8,15 +8,20 @@
     <link rel="icon" type="image/png" href="images/logo.png">
     <style>
         :root {
-            --bg: #0b0d11;
-            --surface: #15181e;
-            --border: #23272f;
-            --accent: #4cc9f0;
-            --accent-cyan: #4cc9f0;
-            --accent-glow: rgba(76, 201, 240, 0.15);
-            --text-main: #f1f5f9;
-            --text-muted: #94a3b8;
-            --gradient: linear-gradient(135deg, var(--accent), #4361ee);
+            color-scheme: dark;
+            --bg: #09090b;
+            --surface: #111114;
+            --surface-2: #18181c;
+            --border: #27272a;
+            --border-strong: #3f3f46;
+            --text: #fafafa;
+            --text-secondary: #d4d4d8;
+            --muted: #a1a1aa;
+            --accent: #fafafa;
+            --accent-ink: #09090b;
+            --success: #4ade80;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
         }
 
         * {
@@ -27,368 +32,377 @@
 
         body {
             background-color: var(--bg);
-            color: var(--text-main);
-            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            font-family: var(--font-sans);
             overflow-x: hidden;
             line-height: 1.6;
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Minimalist Background */
-        body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background: radial-gradient(circle at 80% 20%, rgba(76, 201, 240, 0.05), transparent 40%),
-                radial-gradient(circle at 20% 80%, rgba(67, 97, 238, 0.03), transparent 40%);
-            z-index: -1;
-        }
-
-        .blur-orb {
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(120px);
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        .orb-1 {
-            width: 420px;
-            height: 420px;
-            top: 10%;
-            right: 15%;
-            background: rgba(76, 201, 240, 0.14);
-            animation: orbFloat1 12s ease-in-out infinite alternate;
-        }
-
-        .orb-2 {
-            width: 480px;
-            height: 480px;
-            bottom: 15%;
-            left: 10%;
-            background: rgba(67, 97, 238, 0.12);
-            animation: orbFloat2 16s ease-in-out infinite alternate;
-        }
-
-        @keyframes orbFloat1 {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(-40px, 35px) scale(1.1); }
-        }
-
-        @keyframes orbFloat2 {
-            0% { transform: translate(0, 0) scale(1); }
-            100% { transform: translate(35px, -40px) scale(0.92); }
-        }
-
-        /* Status Pill */
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 16px;
-            border-radius: 30px;
-            background: rgba(76, 201, 240, 0.08);
-            border: 1px solid rgba(76, 201, 240, 0.25);
-            color: var(--accent);
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-            margin-bottom: 1.5rem;
-            font-family: 'JetBrains Mono', monospace;
-            backdrop-filter: blur(8px);
-            animation: pillGlow 3s infinite ease-in-out;
-        }
-
-        .status-pill-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--accent);
-            box-shadow: 0 0 8px var(--accent);
-            animation: dotPulse 1.8s infinite ease-in-out;
-        }
-
-        @keyframes pillGlow {
-            0%, 100% { border-color: rgba(76, 201, 240, 0.25); box-shadow: 0 0 0 rgba(76, 201, 240, 0); }
-            50% { border-color: rgba(76, 201, 240, 0.5); box-shadow: 0 0 20px rgba(76, 201, 240, 0.2); }
-        }
-
-        @keyframes dotPulse {
-            0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(1.3); }
-        }
-
         header {
-            padding: 1.5rem 10%;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(9, 9, 11, 0.92);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            position: fixed;
-            width: 100%;
-            top: 0;
-            z-index: 100;
-            background: rgba(11, 13, 17, 0.8);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border);
         }
 
         .logo-wrap {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--text);
         }
 
         .logo-img {
-            width: 32px;
-            height: 32px;
+            width: 28px;
+            height: 28px;
             object-fit: contain;
+            border-radius: 6px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 3px;
         }
 
         .logo-text {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: var(--text-main);
+            font-size: 1rem;
+            font-weight: 600;
             letter-spacing: -0.02em;
         }
 
+        .version-tag {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            background: var(--surface);
+            padding: 2px 7px;
+            border-radius: 5px;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
         nav a {
-            color: var(--text-muted);
+            color: var(--muted);
             text-decoration: none;
-            margin-left: 2rem;
             font-weight: 500;
-            font-size: 0.95rem;
-            transition: color .3s;
+            font-size: 0.875rem;
+            transition: color 0.15s ease;
         }
 
         nav a:hover {
-            color: var(--accent);
+            color: var(--text);
+        }
+
+        nav a.nav-cta {
+            color: var(--accent-ink);
+            background: var(--accent);
+            padding: 7px 14px;
+            border-radius: 7px;
+            font-weight: 600;
+        }
+
+        nav a.nav-cta:hover {
+            background: #e4e4e7;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 24px;
         }
 
         .hero {
-            padding-top: 160px;
-            padding-bottom: 100px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
+            padding: 88px 0 72px;
             text-align: center;
-            padding-left: 1rem;
-            padding-right: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            margin-bottom: 24px;
+            font-family: var(--font-mono);
+        }
+
+        .status-pill-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--success);
         }
 
         .hero h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: clamp(2.5rem, 8vw, 4.5rem);
-            line-height: 1.1;
-            margin-bottom: 1.5rem;
-            letter-spacing: -0.03em;
-            font-weight: 700;
+            font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+            line-height: 1.08;
+            margin-bottom: 20px;
+            letter-spacing: -0.035em;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .hero h1 span {
+            color: var(--muted);
+            font-weight: 500;
         }
 
         .hero p {
-            font-size: 1.2rem;
-            max-width: 640px;
-            color: var(--text-muted);
-            margin-bottom: 3.5rem;
-            font-weight: 400;
+            font-size: 1.0625rem;
+            max-width: 620px;
+            margin: 0 auto 36px;
+            color: var(--text-secondary);
+            line-height: 1.65;
         }
 
         .cta-group {
             display: flex;
-            gap: 1.5rem;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .btn {
-            padding: 1rem 2.5rem;
+            padding: 11px 22px;
             border-radius: 8px;
             font-weight: 600;
             text-decoration: none;
-            transition: all .3s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
         }
 
         .btn-primary {
-            background: var(--gradient);
-            color: white;
-            border: none;
+            background: var(--accent);
+            color: var(--accent-ink);
         }
 
         .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px rgba(76, 201, 240, 0.3);
+            background: #e4e4e7;
+            transform: translateY(-1px);
         }
 
         .btn-outline {
             border: 1px solid var(--border);
-            color: var(--text-main);
+            color: var(--text);
             background: var(--surface);
         }
 
         .btn-outline:hover {
-            border-color: var(--accent);
-            transform: translateY(-2px);
+            border-color: var(--border-strong);
+            background: var(--surface-2);
+            transform: translateY(-1px);
         }
 
         .features {
-            padding: 8rem 10%;
+            padding: 72px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .section-head {
+            margin-bottom: 40px;
+        }
+
+        .section-kicker {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
         }
 
         .section-title {
-            text-align: center;
-            font-family: 'Outfit', sans-serif;
-            font-size: 2.25rem;
-            margin-bottom: 5rem;
-            font-weight: 700;
-            letter-spacing: -0.01em;
+            font-size: 1.75rem;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+            color: var(--text);
         }
 
         .feature-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2.5rem;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
         }
 
         .feature-card {
             background: var(--surface);
             border: 1px solid var(--border);
-            padding: 3rem;
-            border-radius: 16px;
-            transition: all .3s;
+            padding: 24px;
+            border-radius: 10px;
+            transition: border-color 0.15s ease;
         }
 
         .feature-card:hover {
-            border-color: var(--accent);
-            transform: translateY(-5px);
-            box-shadow: 0 16px 36px rgba(76, 201, 240, 0.12);
+            border-color: var(--border-strong);
         }
 
         .feature-icon {
-            font-size: 2rem;
-            margin-bottom: 1.5rem;
-            display: block;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
         }
 
         .feature-card h3 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.25rem;
-            margin-bottom: 1rem;
-            color: var(--text-main);
+            font-size: 1rem;
+            margin-bottom: 8px;
+            color: var(--text);
             font-weight: 600;
+            letter-spacing: -0.01em;
         }
 
         .feature-card p {
-            color: var(--text-muted);
-            font-size: 1.05rem;
+            color: var(--muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
         }
 
         .terminal-wrap {
-            padding: 8rem 10%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: rgba(11, 13, 17, 0.5);
+            padding: 72px 0;
         }
 
         .terminal {
             width: 100%;
-            max-width: 800px;
-            background: #0d1117;
-            border-radius: 12px;
+            background: var(--surface);
+            border-radius: 10px;
             border: 1px solid var(--border);
-            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.4);
             overflow: hidden;
-            transition: all .3s ease;
-        }
-
-        .terminal:hover {
-            border-color: rgba(76, 201, 240, 0.4);
-            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5), 0 0 40px rgba(76, 201, 240, 0.15);
         }
 
         .term-header {
-            background: #161b22;
-            padding: 1rem 1.5rem;
+            background: var(--surface-2);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
             display: flex;
-            gap: 8px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .term-dots {
+            display: flex;
+            gap: 7px;
         }
 
         .dot {
             width: 10px;
             height: 10px;
             border-radius: 50%;
+            background: var(--border-strong);
         }
 
-        .dot-red {
-            background: #ff5f56;
-        }
-
-        .dot-yel {
-            background: #ffbd2e;
-        }
-
-        .dot-grn {
-            background: #27c93f;
+        .term-label {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--muted);
         }
 
         .term-body {
-            padding: 2.5rem;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9rem;
-            color: #d1d5db;
+            padding: 24px;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            line-height: 1.7;
+            color: var(--text-secondary);
+            overflow-x: auto;
         }
 
         .prompt {
-            color: var(--accent);
+            color: var(--muted);
+            user-select: none;
         }
 
         .cmd {
-            color: white;
+            color: var(--text);
         }
 
         .out {
-            color: var(--text-muted);
+            color: var(--muted);
+        }
+
+        .out-ok {
+            color: var(--success);
         }
 
         footer {
-            padding: 6rem 10%;
-            text-align: center;
+            padding: 36px 24px;
             border-top: 1px solid var(--border);
-            color: var(--text-muted);
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .footer-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .footer-logo {
-            font-family: 'Outfit', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 700;
-            color: var(--text-main);
-            margin-bottom: 1.5rem;
-            display: block;
-            letter-spacing: 0.05em;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: -0.01em;
         }
 
-        @media (max-width: 768px) {
-            header {
-                padding: 1.5rem 5%;
+        @media (max-width: 900px) {
+            .feature-grid {
+                grid-template-columns: repeat(2, 1fr);
             }
+        }
 
-            nav {
+        @media (max-width: 640px) {
+            nav a:not(.nav-cta) {
                 display: none;
             }
 
-            .hero h1 {
-                font-size: 3rem;
+            .hero {
+                padding: 56px 0 48px;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
             }
 
             .cta-group {
                 flex-direction: column;
-                width: 100%;
             }
 
             .btn {
                 width: 100%;
+                text-align: center;
+            }
+
+            .footer-inner {
+                flex-direction: column;
                 text-align: center;
             }
         }
@@ -396,107 +410,130 @@
 </head>
 
 <body>
-    <div class="blur-orb orb-1"></div>
-    <div class="blur-orb orb-2"></div>
-
     <header>
-        <div class="logo-wrap">
-            <img src="images/logo.png" alt="CIPHER" class="logo-img">
-            <span class="logo-text">CIPHER</span>
+        <div class="header-inner">
+            <a href="#" class="logo-wrap">
+                <img src="images/logo.png" alt="CIPHER" class="logo-img">
+                <span class="logo-text">CIPHER</span>
+                <span class="version-tag">v3.0</span>
+            </a>
+            <nav>
+                <a href="#features">Architecture</a>
+                <a href="#install">Quickstart</a>
+                <a href="https://github.com/bash30ribs/cipher" target="_blank" rel="noopener">GitHub</a>
+                <a href="app.html" class="nav-cta">Launch Console</a>
+            </nav>
         </div>
-        <nav>
-            <a href="#features">Features</a>
-            <a href="#install">Install</a>
-            <a href="app.html">Launch Console</a>
-            <a href="https://github.com/bash30ribs/cipher" target="_blank" rel="noopener">GitHub</a>
-        </nav>
     </header>
 
-    <section class="hero">
-        <div class="status-pill">
-            <span class="status-pill-dot"></span>
-            <span>v3.0 ON-DEVICE SOVEREIGN AI &amp; VERIFY ENGINE</span>
-        </div>
-        <h1>Your Workstation, <br> <span style="color:var(--accent-cyan)">Self-Verifying &amp; Private.</span></h1>
-        <p>CIPHER pairs on-device Ollama intelligence with native Wayland/PipeWire/OS automation and an autonomous Antigravity QA feedback loop — zero cloud API keys, zero data leakage, and full mobile control via Strain.</p>
-        <div class="cta-group">
-            <a href="app.html" class="btn btn-primary">Launch Console</a>
-            <a href="#features" class="btn btn-outline"
-                style="border-color: var(--accent-cyan); color: var(--accent-cyan);">Architecture</a>
-        </div>
-    </section>
+    <main class="container">
+        <section class="hero">
+            <div class="status-pill">
+                <span class="status-pill-dot"></span>
+                <span>ON-DEVICE SOVEREIGN AI &amp; VERIFY ENGINE</span>
+            </div>
+            <h1>Your Workstation,<br><span>Self-Verifying &amp; Private.</span></h1>
+            <p>CIPHER pairs on-device Ollama intelligence with native Windows, macOS, and Wayland/PipeWire automation and an autonomous Antigravity QA feedback loop — zero cloud API keys and zero external telemetry.</p>
+            <div class="cta-group">
+                <a href="app.html" class="btn btn-primary">Launch Console</a>
+                <a href="#install" class="btn btn-outline">Quickstart Guide</a>
+            </div>
+        </section>
 
-    <section class="features" id="features">
-        <h2 class="section-title">Private Local Intelligence</h2>
-        <div class="feature-grid">
-            <div class="feature-card">
-                <span class="feature-icon">🔒</span>
-                <h3>On-Device LLM Only</h3>
-                <p>Runs locally via loopback Ollama inside your machine. Zero third-party APIs, zero external font requests, zero data egress.</p>
+        <section class="features" id="features">
+            <div class="section-head">
+                <div class="section-kicker">Architecture</div>
+                <h2 class="section-title">Private Local Intelligence</h2>
             </div>
-            <div class="feature-card">
-                <span class="feature-icon">🔁</span>
-                <h3>Antigravity Verify Loop</h3>
-                <p>Takes your goal and acceptance script, invokes Antigravity, runs real tests and probes, and feeds exact fixes back until passing.</p>
+            <div class="feature-grid">
+                <div class="feature-card">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </span>
+                    <h3>On-Device LLM Only</h3>
+                    <p>Runs locally via loopback Ollama inside your machine. Zero third-party APIs, zero external font requests, zero data egress.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                    </span>
+                    <h3>Antigravity Verify Loop</h3>
+                    <p>Takes your goal and acceptance script, invokes Antigravity, runs real tests and HTTP probes, and iterates automatically until passing.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    </span>
+                    <h3>Cross-OS Direct Control</h3>
+                    <p>Launch apps, control system volume and media, inspect windows, capture screenshots, and run deterministic commands natively.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                    </span>
+                    <h3>The Trap System</h3>
+                    <p>Batch multi-launch or close sequences for applications and workspaces in a single spoken or typed command.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    </span>
+                    <h3>Live Telemetry</h3>
+                    <p>Real-time CPU, memory, storage, uptime, and battery metrics polled locally with clean browser fallback when offline.</p>
+                </div>
+                <div class="feature-card">
+                    <span class="feature-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                    </span>
+                    <h3>Strain Remote Ready</h3>
+                    <p>Operate CIPHER and monitor verification runs remotely over self-hosted WireGuard or USB with strict loopback isolation.</p>
+                </div>
             </div>
-            <div class="feature-card">
-                <span class="feature-icon">🚀</span>
-                <h3>Wayland &amp; Cross-OS Control</h3>
-                <p>Launch apps, inspect Hyprland windows, capture screenshots with grim, adjust PipeWire audio, and manage workflows natively.</p>
-            </div>
-            <div class="feature-card">
-                <span class="feature-icon">🪤</span>
-                <h3>The Trap System</h3>
-                <p>Batch multi-launch sequences for apps and websites to automate your engineering and focus environments in one command.</p>
-            </div>
-            <div class="feature-card">
-                <span class="feature-icon">📊</span>
-                <h3>Live Telemetry</h3>
-                <p>Real-time CPU, RAM, disk, and battery gauges with zero external pings or unnecessary background dependencies.</p>
-            </div>
-            <div class="feature-card">
-                <span class="feature-icon">📱</span>
-                <h3>Strain Remote Ready</h3>
-                <p>Operate CIPHER and inspect verification runs remotely from your phone over self-hosted WireGuard or USB with Strain.</p>
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="terminal-wrap" id="install">
-        <h2 class="section-title">Initialize CIPHER</h2>
-        <div class="terminal">
-            <div class="term-header">
-                <div class="dot dot-red"></div>
-                <div class="dot dot-yel"></div>
-                <div class="dot dot-grn"></div>
+        <section class="terminal-wrap" id="install">
+            <div class="section-head">
+                <div class="section-kicker">Setup</div>
+                <h2 class="section-title">Initialize CIPHER Locally</h2>
             </div>
-            <div class="term-body">
-                <div><span class="prompt">$</span> <span class="cmd">python -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt</span></div>
-                <div class="out">Installed Flask, psutil, requests...</div>
-                <br>
-                <div><span class="prompt">$</span> <span class="cmd">.venv/bin/python server.py --host 127.0.0.1 --port 5000</span></div>
-                <div class="out" style="color:var(--accent-cyan)">[CIPHER] Local LLM active at http://127.0.0.1:11434</div>
-                <div class="out" style="color:var(--accent-cyan)">[CIPHER] Listening on http://127.0.0.1:5000</div>
-                <br>
-                <div><span class="prompt">$</span> <span class="cmd">.venv/bin/python cipher_cli.py loop --workspace . --goal "Add health endpoint"</span></div>
-                <div class="out" style="color:var(--accent-cyan)">[LOOP] Antigravity built · Tests passed · Verdict: PASS</div>
+            <div class="terminal">
+                <div class="term-header">
+                    <div class="term-dots">
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                        <span class="dot"></span>
+                    </div>
+                    <span class="term-label">terminal</span>
+                </div>
+                <div class="term-body">
+                    <div><span class="prompt">$</span> <span class="cmd">pip install -r requirements.txt</span></div>
+                    <div class="out">Installed Flask, psutil, pydantic, requests…</div>
+                    <br>
+                    <div><span class="prompt">$</span> <span class="cmd">python server.py --open</span></div>
+                    <div class="out-ok">[CIPHER] Server listening on http://localhost:5000/app</div>
+                    <div class="out">[CIPHER] Local LLM endpoint: http://127.0.0.1:11434</div>
+                    <br>
+                    <div><span class="prompt">$</span> <span class="cmd">python cipher_cli.py loop --workspace . --goal "Verify endpoints"</span></div>
+                    <div class="out-ok">[LOOP] Tests passed · Live probe 200 OK · Verdict: PASS</div>
+                </div>
             </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
     <footer>
-        <span class="footer-logo">CIPHER ASSISTANT</span>
-        <p>© 2026 Developed by HRISHAV & TEAM CIPHER </p>
+        <div class="footer-inner">
+            <span class="footer-logo">CIPHER ASSISTANT · v3.0</span>
+            <span>Developed by HRISHAV &amp; TEAM CIPHER</span>
+        </div>
     </footer>
 
     <script>
-        // Smooth scroll
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
+                const target = document.querySelector(this.getAttribute('href'));
+                if (!target) return;
                 e.preventDefault();
-                document.querySelector(this.getAttribute('href')).scrollIntoView({
-                    behavior: 'smooth'
-                });
+                target.scrollIntoView({ behavior: 'smooth' });
             });
         });
     </script>
