@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="0; url=docs/index.html" />
+  <title>CIPHER — Redirecting...</title>
+  <link rel="icon" type="image/png" href="docs/images/logo.png" />
+  <script>
+    (function () {
+      var target = "docs/index.html" + (window.location.search || "") + (window.location.hash || "");
+      window.location.replace(target);
+    })();
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #0b0d11;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding: 24px;
+    }
+
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: #15181e;
+      border: 1px solid #23272f;
+      border-radius: 16px;
+      padding: 32px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+
+    p {
+      color: #94a3b8;
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    a {
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #4cc9f0, #4361ee);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: #0b0d11;
+      color: #4cc9f0;
+      border: 1px solid #23272f;
+    }
+
+    a:hover {
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <img src="docs/images/logo.png" alt="CIPHER" class="logo" />
+    <h1>CIPHER v3.0</h1>
+    <p>Redirecting you to the CIPHER console portal…</p>
+    <div class="actions">
+      <a href="docs/index.html" class="btn-primary">Open Portal</a>
+      <a href="docs/app.html" class="btn-secondary">Launch Console</a>
+    </div>
+  </main>
+</body>
+
+</html>
