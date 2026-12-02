@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CIPHER — On-Device Jarvis &amp; Verify Engine</title>
+  <link rel="icon" type="image/png" href="images/logo.png" />
   <meta name="description" content="CIPHER – Privacy-first on-device AI assistant, OS controller, and Antigravity verification loop." />
   <style>
     /* ── Reset & Variables ───────────────────────────────────────── */
@@ -1922,10 +1923,31 @@
   </div>
 
   <script>
-    /* ── Config ─────────────────────────────────────────────────────── */
-    let SERVER = window.location.protocol.startsWith("http")
+    /* ── Config & Auto-Discovery ─────────────────────────────────────── */
+    const STATIC_DEV_PORTS = ["5500", "5501", "3000", "4173", "5173", "8000", "8080"];
+    const IS_STATIC_HOST =
+      window.location.protocol === "file:" ||
+      window.location.hostname.endsWith("github.io") ||
+      STATIC_DEV_PORTS.includes(window.location.port);
+
+    let SERVER = (!IS_STATIC_HOST && window.location.protocol.startsWith("http"))
       ? window.location.origin
       : "http://localhost:5000";
+    let serverConnected = false;
+
+    async function probeHealthEndpoint(cand) {
+      try {
+        const r = await fetch(cand + "/health", { signal: AbortSignal.timeout(3500) });
+        if (!r.ok) return null;
+        const ct = (r.headers.get("content-type") || "").toLowerCase();
+        if (!ct.includes("application/json")) return null;
+        const health = await r.json();
+        if (health && health.app === "CIPHER") {
+          return { url: cand, health };
+        }
+      } catch (_) {}
+      return null;
+    }
 
     /* ── DOM refs ──────────────────────────────────────────────────── */
     const messagesEl = document.getElementById("messages");
@@ -1997,45 +2019,156 @@
     });
 
     /* ── Server health check ──────────────────────────────────────── */
-    async function checkServer() {
+    async function resolveBackendServer() {
       const candidates = [];
-      if (SERVER && !candidates.includes(SERVER)) candidates.push(SERVER);
-      if (window.location.protocol.startsWith("http") && !candidates.includes(window.location.origin)) {
+      if (!IS_STATIC_HOST && window.location.protocol.startsWith("http")) {
         candidates.push(window.location.origin);
       }
       ["http://localhost:5000", "http://127.0.0.1:5000", "https://localhost:5000"].forEach(c => {
         if (!candidates.includes(c)) candidates.push(c);
       });
-
       for (const cand of candidates) {
-        try {
-          const r = await fetch(cand + "/health", { signal: AbortSignal.timeout(2000) });
-          if (r.ok) {
-            SERVER = cand;
-            const health = await r.json();
-            setStatus("online");
-            const llm = health.local_llm || {};
-            const netMsg = llm.available
-              ? `On-Device LLM Ready (${llm.active_model || 'ollama'})`
-              : "Desktop Engine Active (Ollama offline)";
-            if (serverHint) serverHint.textContent = `✓ Server connected — ${netMsg} — ${SERVER}`;
-            updateNetworkBadge(llm.available !== false);
-            return;
-          }
-        } catch (_) {}
+        const match = await probeHealthEndpoint(cand);
+        if (match) {
+          SERVER = match.url;
+          return match;
+        }
       }
+      return null;
+    }
+
+    async function checkServer() {
+      const resolved = await resolveBackendServer();
+      if (resolved && resolved.health) {
+        serverConnected = true;
+        SERVER = resolved.url;
+        setStatus("online");
+        const llm = resolved.health.local_llm || {};
+        const netMsg = llm.available
+          ? `On-Device LLM Ready (${llm.active_model || 'ollama'})`
+          : "Desktop Engine Active (Ollama offline)";
+        if (serverHint) serverHint.textContent = `✓ Server connected — ${netMsg} — ${SERVER}`;
+        updateNetworkBadge(llm.available !== false);
+        return true;
+      }
+      serverConnected = false;
       setStatus("offline");
-      if (serverHint) serverHint.textContent = "⚠ Server offline — run: python server.py (then open http://localhost:5000/app)";
+      if (serverHint) serverHint.textContent = "⚡ Static Browser Mode — run: python server.py (then open http://localhost:5000/app)";
+      return false;
     }
 
     function setStatus(state) {
       statusDot.className = state === "online" ? "" : state;
-      statusLabel.textContent = state.toUpperCase();
+      statusLabel.textContent = (state === "offline" && IS_STATIC_HOST) ? "BROWSER MODE" : state.toUpperCase();
     }
 
     /* Run initial check & repeat every 15s */
-    checkServer();
+    checkServer().then(ok => { if (ok) updateDashboardStats(); else markStatsStaticMode(); });
     setInterval(checkServer, 15000);
+
+    /* ── Safe Client-Side Browser Fallback (Static / Live Server Mode) ── */
+    function safeClientMath(expr) {
+      const cleaned = expr.replace(/\^/g, "**").trim();
+      if (!/^[0-9+\-*/().%\s]+$/.test(cleaned) || !/[0-9]/.test(cleaned)) return null;
+      try {
+        const val = Function('"use strict"; return (' + cleaned + ')')();
+        if (typeof val === "number" && Number.isFinite(val)) {
+          return Number.isInteger(val) ? val : Number(val.toFixed(6));
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function runBrowserFallback(rawInput) {
+      const t = rawInput.toLowerCase().replace(/[.!?]+$/, "").trim();
+      const STATIC_SITES = {
+        google: "https://www.google.com",
+        youtube: "https://www.youtube.com",
+        github: "https://github.com",
+        chatgpt: "https://chatgpt.com",
+        claude: "https://claude.ai",
+        spotify: "https://open.spotify.com",
+        reddit: "https://www.reddit.com",
+        gmail: "https://mail.google.com",
+        linkedin: "https://www.linkedin.com",
+        instagram: "https://www.instagram.com",
+        twitter: "https://x.com",
+        x: "https://x.com",
+        wikipedia: "https://www.wikipedia.org",
+      };
+      if (["clear chat", "clear screen", "reset chat", "start over"].includes(t)) {
+        return { action: "clear", reply: "Chat history cleared." };
+      }
+      if (["what time", "what's the time", "current time", "time is it"].some(k => t.includes(k))) {
+        return { action: "time", reply: `It's ${new Date().toLocaleTimeString()}.` };
+      }
+      if (["what date", "what's today", "today's date", "what day"].some(k => t.includes(k))) {
+        return { action: "date", reply: `Today is ${new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}.` };
+      }
+      if (["flip a coin", "coin flip", "flip coin", "toss a coin", "heads or tails"].some(k => t.includes(k))) {
+        return { action: "coin", reply: `🪙 Coin flip: ${Math.random() < 0.5 ? "Heads" : "Tails"}!` };
+      }
+      if (t.includes("roll") && (t.includes("dice") || t.includes("die") || /\bd\d+\b/.test(t))) {
+        const m = t.match(/\bd(\d+)\b|(\d+)\s*side/);
+        const sides = Math.max(2, parseInt((m && (m[1] || m[2])) || "6", 10));
+        return { action: "dice", reply: `🎲 You rolled a ${Math.floor(Math.random() * sides) + 1} (d${sides}).` };
+      }
+      const randM = t.match(/(?:pick|choose|random|generate)\s+(?:a\s+)?(?:random\s+)?number\s+(?:between\s+)?(\d+)\s+(?:and|to)\s+(\d+)/);
+      if (randM) {
+        let a = parseInt(randM[1], 10), b = parseInt(randM[2], 10);
+        if (a > b) [a, b] = [b, a];
+        return { action: "random_number", reply: `🔢 Random number between ${a} and ${b}: ${Math.floor(Math.random() * (b - a + 1)) + a}.` };
+      }
+      if (["internet status", "check internet", "am i online", "network status"].some(k => t.includes(k))) {
+        return {
+          action: "network_status",
+          reply: navigator.onLine
+            ? "🌐 Browser reports an active connection."
+            : "📡 Browser is offline. Local math and utilities remain active.",
+        };
+      }
+      const ytM = t.match(/(?:youtube\s+search\s+(?:for\s+)?|play\s+)(.+?)(?:\s+on\s+youtube)?$/);
+      if (ytM && t.includes("youtube")) {
+        const q = ytM[1].trim();
+        return { action: "open_website", reply: `Searching YouTube for '${q}'.`, meta: { url: "https://www.youtube.com/results?search_query=" + encodeURIComponent(q), site_name: "YouTube" } };
+      }
+      const gM = t.match(/(?:google\s+)?(?:search|look up)\s+(?:for\s+)?(.+)/);
+      if (gM) {
+        const q = gM[1].trim();
+        return { action: "open_website", reply: `Searching Google for '${q}'.`, meta: { url: "https://www.google.com/search?q=" + encodeURIComponent(q), site_name: "Google" } };
+      }
+      const openM = t.match(/^open\s+(?:the\s+)?(.+)$/);
+      if (openM) {
+        const target = openM[1].trim();
+        if (STATIC_SITES[target]) {
+          return { action: "open_website", reply: `Opening ${target} in a new tab.`, meta: { url: STATIC_SITES[target], site_name: target } };
+        }
+        if (target.startsWith("http://") || target.startsWith("https://")) {
+          return { action: "open_website", reply: "Opening URL in a new tab.", meta: { url: target, site_name: "Website" } };
+        }
+        if (target.includes(".")) {
+          return { action: "open_website", reply: `Opening ${target}.`, meta: { url: "https://" + target, site_name: target } };
+        }
+      }
+      const mathM = t.match(/^(?:calculate|compute|solve|what is|how much is)\s+([0-9.+\-*/()%\s^]+)$/) || (/[+\-*/%]/.test(t) ? [null, t] : null);
+      if (mathM && mathM[1]) {
+        const ans = safeClientMath(mathM[1]);
+        if (ans !== null) return { action: "calculator", reply: `Result: ${mathM[1].trim()} = ${ans}` };
+      }
+      if (["help", "what can you do", "commands"].some(k => t.includes(k))) {
+        return {
+          action: "help",
+          reply: "✨ CIPHER Browser Mode Active!\n\nWorks here without starting Python:\n• Math: 'calculate 25 * 4'\n• Websites: 'open youtube', 'open github', 'google search for ...'\n• Decisions: 'flip a coin', 'roll a d20', 'pick a number between 1 and 50'\n• Time & Date: 'what time is it', 'today's date'\n\n💡 Run 'python server.py' for local OS controls, hardware telemetry, traps & on-device Ollama.",
+        };
+      }
+      if (["hello", "hi", "hey", "hey cipher", "who are you"].includes(t)) {
+        return {
+          action: "greeting",
+          reply: "Hello! CIPHER is running in Browser Mode. Try 'calculate 25 * 4', 'open youtube', or start 'python server.py' for full OS + local LLM control!",
+        };
+      }
+      return null;
+    }
 
     /* ── Send message ─────────────────────────────────────────────── */
     async function sendMessage(fromVoice = false) {
@@ -2084,23 +2217,48 @@
       thinkingEl = appendThinking();
 
       try {
-        const res = await fetch(SERVER + "/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text }),
-        });
-
-        removeThinking();
+        if (!serverConnected) {
+          const match = await resolveBackendServer();
+          if (match) {
+            serverConnected = true;
+            SERVER = match.url;
+          }
+        }
 
         let data;
-        try {
-          data = await res.json();
-        } catch (_) {}
+        if (serverConnected) {
+          const res = await fetch(SERVER + "/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text }),
+          });
 
-        if (!res.ok) {
-          const errMsg = (data && data.reply) || `Server returned error status ${res.status}`;
-          throw new Error(errMsg);
+          try {
+            data = await res.json();
+          } catch (_) {}
+
+          if (!res.ok) {
+            const errMsg = (data && data.reply) || `Server returned error status ${res.status}`;
+            throw new Error(errMsg);
+          }
+
+          if (!data || typeof data !== "object") {
+            throw new Error("Invalid response from server.");
+          }
+        } else {
+          data = runBrowserFallback(text);
+          if (!data) {
+            removeThinking();
+            appendMessage(
+              "ai",
+              "⚡ Browser Mode: That command needs the local Python backend.\n\nStart it in your CIPHER folder:\n  python server.py\n\nIt will auto-connect as soon as it is running.",
+              "action"
+            );
+            return;
+          }
         }
+
+        removeThinking();
 
         if (data.error && !data.reply) throw new Error("Server error.");
 
@@ -2182,6 +2340,20 @@
 
       } catch (err) {
         removeThinking();
+        const fallback = runBrowserFallback(text);
+        if (fallback) {
+          if (fallback.action === "clear") {
+            messagesEl.innerHTML = "";
+            appendMessage("ai", fallback.reply);
+          } else if (fallback.action === "open_website") {
+            appendMessage("ai", fallback.reply, "action");
+            if (fallback.meta?.url) window.open(fallback.meta.url, "_blank");
+          } else {
+            appendMessage("ai", fallback.reply, "action");
+          }
+          return;
+        }
+        serverConnected = false;
         const isConn = err.message && (
           err.message.includes("fetch") ||
           err.message.includes("Failed") ||
@@ -2189,13 +2361,13 @@
           err.message.includes("NetworkError")
         );
         const msg = isConn
-          ? "⚠ Can't connect to the server.\n\nFix: make sure server.py is running:\n  python server.py\n\nThen refresh this page."
+          ? "⚠ Can't connect to the local Python server.\n\nFix: make sure server.py is running:\n  python server.py\n\n(Browser-only commands like 'calculate 25*4', 'open youtube', and 'flip a coin' still work offline.)"
           : err.message || "Something went wrong on the server. Check the terminal for errors.";
         appendMessage("ai", msg, "error");
       } finally {
         _pendingSends = Math.max(0, _pendingSends - 1);
         sendBtn.disabled = false;
-        if (_pendingSends === 0) setStatus("online");
+        if (_pendingSends === 0) setStatus(serverConnected ? "online" : "offline");
         // NOTE: mic restart is handled exclusively by recognition.onend to avoid double-start race
       }
     }
@@ -2643,12 +2815,17 @@
       const apps = document.getElementById("trap-new-apps").value.split(",").map(s => s.trim()).filter(Boolean);
       const sites = document.getElementById("trap-new-sites").value.split(",").map(s => s.trim()).filter(Boolean);
       if (!name) { showToast("Enter a trap name!"); return; }
-      const res = await fetch(SERVER + "/traps", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, apps, sites }),
-      });
-      if (res.ok) { resetTrapForm(); showToast(`Trap '${name}' saved! ✓`); loadTraps(); }
+      try {
+        const res = await fetch(SERVER + "/traps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, apps, sites }),
+        });
+        if (res.ok) { resetTrapForm(); showToast(`Trap '${name}' saved! ✓`); loadTraps(); }
+        else { showToast("Could not save trap (server error)."); }
+      } catch {
+        showToast("Server offline — start python server.py to save traps.");
+      }
     }
 
     function editTrap(key, appsStr, sitesStr, name) {
@@ -2703,9 +2880,17 @@
     }
 
     async function deleteTrap(key) {
-      await fetch(SERVER + `/traps/${encodeURIComponent(key)}`, { method: "DELETE" });
-      showToast(`Trap '${key}' deleted.`);
-      loadTraps();
+      try {
+        const res = await fetch(SERVER + `/traps/${encodeURIComponent(key)}`, { method: "DELETE" });
+        if (res.ok) {
+          showToast(`Trap '${key}' deleted.`);
+          loadTraps();
+        } else {
+          showToast("Failed to delete trap.");
+        }
+      } catch {
+        showToast("Server offline.");
+      }
     }
 
     /* ── Note Modal ────────────────────────────────────────────── */
@@ -2768,9 +2953,26 @@
 
     /* ── Dashboard & Stats Polling ────────────────────────────────── */
     let statsInterval = null;
+    function markStatsStaticMode() {
+      const bVal = document.getElementById("stat-battery-val");
+      const bSub = document.getElementById("stat-battery-sub");
+      const dVal = document.getElementById("stat-disk-val");
+      const dSub = document.getElementById("stat-disk-sub");
+      const rSub = document.getElementById("stat-ram-sub");
+      if (bVal && bVal.textContent === "--%") bVal.textContent = "N/A";
+      if (bSub && bSub.textContent === "Checking...") bSub.textContent = "Browser Mode";
+      if (dVal && dVal.textContent === "--%") dVal.textContent = "N/A";
+      if (dSub && dSub.textContent === "Checking...") dSub.textContent = "Browser Mode";
+      if (rSub && rSub.textContent === "0/0 GB") rSub.textContent = "Run server.py";
+    }
+
     async function updateDashboardStats() {
       if (!welcomeEl || !document.getElementById("welcome")) {
         if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
+        return;
+      }
+      if (!serverConnected) {
+        markStatsStaticMode();
         return;
       }
       try {
@@ -2843,6 +3045,7 @@
         }
       } catch (err) {
         console.warn("[CIPHER] Stats load error:", err);
+        markStatsStaticMode();
       }
     }
 
@@ -3185,14 +3388,34 @@
           container.appendChild(row);
         });
       } catch {
-        container.replaceChildren(_emptyNote("Error loading system specifications.", "var(--danger)"));
+        const rows = [
+          ["Runtime Mode", "Browser Fallback"],
+          ["Platform", navigator.platform || "Web"],
+          ["CPU Cores (Browser)", String(navigator.hardwareConcurrency || "Unknown")],
+          ["Screen", `${window.screen.width}×${window.screen.height}`],
+          ["Backend Engine", "Run python server.py"],
+        ];
+        container.replaceChildren();
+        rows.forEach(([label, val]) => {
+          const row = document.createElement("div");
+          row.className = "spec-row";
+          const k = document.createElement("span");
+          k.className = "spec-name";
+          k.textContent = label;
+          const v = document.createElement("span");
+          v.className = "spec-value";
+          v.textContent = val;
+          row.append(k, v);
+          container.appendChild(row);
+        });
       }
     }
 
     // Initialize triggers on page load
     window.addEventListener("load", () => {
-      updateDashboardStats();
-      statsInterval = setInterval(updateDashboardStats, 3000);
+      statsInterval = setInterval(() => {
+        if (serverConnected) updateDashboardStats();
+      }, 3000);
       loadCommandHistory();
     });
   </script>
