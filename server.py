@@ -1951,8 +1951,8 @@ def index():
 
 @app.route("/health", methods=["GET"])
 def health():
-    llm_info = _list_local_models(timeout=1.0)
-    active_model = _resolve_local_model("chat")
+    llm_info = _list_local_models(timeout=0.35)
+    active_model = _resolve_local_model("chat", models_info=llm_info)
     return jsonify({
         "status": "ok",
         "app": "CIPHER",
@@ -1976,7 +1976,7 @@ def health():
 
 @app.route("/api/v1/meta", methods=["GET"])
 def api_v1_meta():
-    llm_info = _list_local_models(timeout=1.0)
+    llm_info = _list_local_models(timeout=0.35)
     return jsonify({
         "ok": True,
         "api_version": "1",
@@ -2015,6 +2015,32 @@ def serve_logo():
     """Serve the logo cleanly without leaving open file descriptors."""
     img = (Path(__file__).parent / "docs" / "images" / "logo.png").read_bytes()
     return Response(img, mimetype="image/png")
+
+
+@app.route("/favicon.ico")
+def favicon():
+    """Serve logo icon for browser favicon requests without open FD leaks."""
+    img = (Path(__file__).parent / "docs" / "images" / "logo.png").read_bytes()
+    return Response(img, mimetype="image/png")
+
+
+@app.route("/docs/")
+def serve_docs_index():
+    """Serve docs landing page when accessed under /docs/."""
+    html = (Path(__file__).parent / "docs" / "index.html").read_bytes()
+    return Response(html, mimetype="text/html; charset=utf-8")
+
+
+@app.route("/docs/<path:filename>")
+def serve_docs_path(filename):
+    """Serve static assets under /docs/... safely without open FD leaks."""
+    import mimetypes
+    docs_root = (Path(__file__).parent / "docs").resolve()
+    target = (docs_root / filename).resolve()
+    if not target.is_relative_to(docs_root) or not target.is_file():
+        return jsonify({"error": "Not found"}), 404
+    ctype, _ = mimetypes.guess_type(str(target))
+    return Response(target.read_bytes(), mimetype=ctype or "application/octet-stream")
 
 
 # ── Trap helpers ──────────────────────────────────────────────────────────────

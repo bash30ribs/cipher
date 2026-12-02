@@ -121,11 +121,16 @@ def list_local_models(base_url: str | None = None, timeout: float = 2.0) -> dict
         return {"available": False, "endpoint": endpoint, "models": [], "error": str(exc)}
 
 
-def resolve_model(purpose: str = "chat", base_url: str | None = None, data_dir: Path | None = None) -> str | None:
+def resolve_model(
+    purpose: str = "chat",
+    base_url: str | None = None,
+    data_dir: Path | None = None,
+    models_info: dict[str, Any] | None = None,
+) -> str | None:
     """Pick the configured local model or best installed fallback."""
     settings = load_llm_settings(data_dir)
     configured = (settings.get("critic_model") if purpose == "critic" else settings.get("chat_model")) or ""
-    info = list_local_models(base_url=base_url)
+    info = models_info if models_info is not None else list_local_models(base_url=base_url)
     installed = [m["name"] for m in info.get("models", [])]
     if configured and (not installed or configured in installed):
         return configured

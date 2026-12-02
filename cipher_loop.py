@@ -180,14 +180,38 @@ def validate_loopback_probe_url(raw_url: str) -> str:
     return raw_url.strip()
 
 
+def _shell_command(cmd_str: str) -> list[str]:
+    """Parse simple commands directly into argv, or wrap compound shell strings cross-platform."""
+    has_shell_ops = any(op in cmd_str for op in ("&&", "||", "|", ";", ">", "<"))
+    if not has_shell_ops:
+        parts = shlex.split(cmd_str, posix=(os.name != "nt"))
+        cleaned: list[str] = []
+        for p in parts:
+            if len(p) >= 2 and ((p[0] == '"' and p[-1] == '"') or (p[0] == "'" and p[-1] == "'")):
+                cleaned.append(p[1:-1])
+            else:
+                cleaned.append(p)
+        if cleaned:
+            return cleaned
+    if os.name == "nt":
+        return ["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd_str]
+    return ["bash", "-lc", cmd_str]
+
+
 def detect_verify_commands(repo_root: Path) -> list[str]:
     """Infer safe default verification commands from project files."""
-    venv_py = repo_root / ".venv" / "bin" / "python"
-    py = shlex.quote(str(venv_py)) if venv_py.is_file() else "python3"
+    venv_win = repo_root / ".venv" / "Scripts" / "python.exe"
+    venv_nix = repo_root / ".venv" / "bin" / "python"
+    if venv_win.is_file():
+        py = f'"{venv_win}"'
+    elif venv_nix.is_file():
+        py = shlex.quote(str(venv_nix))
+    else:
+        py = "python" if os.name == "nt" else "python3"
     if (repo_root / "tests").is_dir():
         if (repo_root / "pyproject.toml").is_file() or shutil.which("pytest"):
             return [f"{py} -m pytest -q"]
-        return [f"{py} -m unittest discover -s tests -p 'test_*.py' -v"]
+        return [f"{py} -m unittest discover -s tests -p \"test_*.py\" -v"]
     pkg = repo_root / "package.json"
     if pkg.is_file():
         try:
@@ -219,13 +243,16 @@ def _extract_agy_summary(stdout: str, stderr: str) -> str:
 
 def _run_launch_probe(spec: LaunchProbeSpec, repo_root: Path) -> ProbeCheckResult:
     probe_url = validate_loopback_probe_url(spec.probe_url)
-    proc = subprocess.Popen(
-        ["bash", "-lc", spec.start_cmd],
-        cwd=str(repo_root),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-    )
+    popen_kwargs: dict[str, Any] = {
+        "cwd": str(repo_root),
+        "stdout": subprocess.PIPE,
+        "stderr": subprocess.STDOUT,
+    }
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        popen_kwargs["start_new_session"] = True
+    proc = subprocess.Popen(_shell_command(spec.start_cmd), **popen_kwargs)
     deadline = time.monotonic() + spec.startup_timeout_s
     last_err: str | None = None
     try:
@@ -268,12 +295,33 @@ def _run_launch_probe(spec: LaunchProbeSpec, repo_root: Path) -> ProbeCheckResul
             passed=False,
         )
     finally:
-        try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-            proc.wait(timeout=3.0)
-        except Exception:
+        if os.name == "nt":
             try:
-                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    capture_output=True,
+                    timeout=5.0,
+                    check=False,
+                )
+            except Exception:
+                pass
+            try:
+                proc.kill()
+                proc.wait(timeout=3.0)
+            except Exception:
+                pass
+        else:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
+                proc.wait(timeout=3.0)
+            except Exception:
+                try:
+                    os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+                except Exception:
+                    pass
+        if proc.stdout:
+            try:
+                proc.stdout.close()
             except Exception:
                 pass
 
@@ -569,7 +617,7 @@ class LoopManager:
                 cmd_results: list[CommandCheckResult] = []
                 for cmd_str in commands:
                     t0 = time.monotonic()
-                    rc, out, err = self.cmd_exec(["bash", "-lc", cmd_str], repo_root, 120.0)
+                    rc, out, err = self.cmd_exec(_shell_command(cmd_str), repo_root, 120.0)
                     dur = int((time.monotonic() - t0) * 1000)
                     cmd_results.append(
                         CommandCheckResult(
