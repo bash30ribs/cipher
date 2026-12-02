@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" href="images/logo.png" />
   <meta name="description" content="CIPHER – Privacy-first on-device AI assistant, OS controller, and Antigravity verification loop." />
   <style>
-    /* ── Reset & Variables ───────────────────────────────────────── */
+    /* ── Reset & Tokens (Matte Obsidian Minimalism) ───────────────── */
     *,
     *::before,
     *::after {
@@ -18,18 +18,32 @@
     }
 
     :root {
-      --bg: #0b0d11;
-      --surface: #15181e;
-      --border: #23272f;
-      --accent: #4cc9f0;
-      --accent-soft: rgba(76, 201, 240, 0.1);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --danger: #f43f5e;
-      --success: #10b981;
-      --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', monospace;
-      --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      --font-head: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color-scheme: dark;
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-2: #18181c;
+      --surface-3: #202026;
+      --border: #27272a;
+      --border-strong: #3f3f46;
+      --text: #fafafa;
+      --text-secondary: #d4d4d8;
+      --muted: #a1a1aa;
+      --placeholder: #71717a;
+      --accent: #fafafa;
+      --accent-ink: #09090b;
+      --accent-soft: #1f1f25;
+      --success: #4ade80;
+      --success-bg: rgba(34, 197, 94, 0.12);
+      --success-border: rgba(34, 197, 94, 0.28);
+      --warning: #fbbf24;
+      --warning-bg: rgba(245, 158, 11, 0.12);
+      --warning-border: rgba(245, 158, 11, 0.28);
+      --danger: #f87171;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.32);
+      --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
+      --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-head: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     html,
@@ -43,82 +57,164 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    body::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(circle at top right, rgba(76, 201, 240, .04), transparent 40%),
-        radial-gradient(circle at bottom left, rgba(76, 201, 240, .02), transparent 40%);
-      pointer-events: none;
-      z-index: 0;
+    /* ── App Container ───────────────────────────────────────────── */
+    #app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 24px;
+      overflow-x: hidden;
     }
 
-    /* Ambient Floating Glow Orbs */
-    .bg-glow-orb {
-      position: fixed;
+    /* ── Header ──────────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 0 14px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .logo-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 4px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .logo-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .logo-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .logo-text {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .logo-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    #status-dot {
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      filter: blur(100px);
-      pointer-events: none;
-      z-index: 0;
+      background: var(--success);
+      flex-shrink: 0;
+      transition: background 0.2s ease;
     }
 
-    .orb-tl {
-      width: 320px;
-      height: 320px;
-      top: -60px;
-      left: -60px;
-      background: rgba(76, 201, 240, 0.08);
-      animation: orbFloat1 14s ease-in-out infinite alternate;
+    #status-dot.offline {
+      background: var(--warning);
     }
 
-    .orb-br {
-      width: 380px;
-      height: 380px;
-      bottom: -80px;
-      right: -60px;
-      background: rgba(67, 97, 238, 0.07);
-      animation: orbFloat2 18s ease-in-out infinite alternate;
+    #status-dot.thinking {
+      background: var(--accent);
+      animation: pulse 1.4s infinite ease-in-out;
     }
 
-    @keyframes orbFloat1 {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(45px, 35px) scale(1.15); }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
     }
 
-    @keyframes orbFloat2 {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(-40px, -45px) scale(0.9); }
+    #status-label {
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      white-space: nowrap;
     }
 
-    /* Network Badge */
+    /* Engine / Network Pill */
     .net-badge {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 12px;
-      font-size: 0.65rem;
-      font-weight: 600;
-      letter-spacing: .04em;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 500;
       font-family: var(--font-mono);
-      transition: all .3s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
       user-select: none;
+      white-space: nowrap;
     }
 
     .net-badge.online {
-      background: rgba(16, 185, 129, 0.12);
-      color: #10b981;
-      border-color: rgba(16, 185, 129, 0.3);
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: var(--success-border);
+    }
+
+    .net-badge.warn {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-color: var(--warning-border);
     }
 
     .net-badge.offline {
-      background: rgba(245, 158, 11, 0.14);
-      color: #f59e0b;
-      border-color: rgba(245, 158, 11, 0.35);
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
-      animation: pulseBadge 2s infinite ease-in-out;
+      background: var(--surface);
+      color: var(--muted);
+      border-color: var(--border);
     }
 
     .net-dot {
@@ -128,195 +224,97 @@
       background: currentColor;
     }
 
-    @keyframes pulseBadge {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.75; transform: scale(1.04); }
+    .btn-icon {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      font-family: var(--font-ui);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
     }
 
-    /* Offline Alert Banner */
+    .btn-icon:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .btn-icon.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* Alert Banner */
     .offline-banner {
       display: none;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      padding: 8px 14px;
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 9px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: 8px;
-      margin: 8px 0;
-      font-size: 0.76rem;
-      color: #fbd38d;
-      backdrop-filter: blur(8px);
-      animation: bannerSlide .35s ease-out;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
     }
 
     .offline-banner.visible {
       display: flex;
     }
 
-    @keyframes bannerSlide {
-      from { opacity: 0; transform: translateY(-8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ── Layout ─────────────────────────────────────────────────── */
-    #app {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    /* ── Header ─────────────────────────────────────────────────── */
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 0 14px;
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-      position: relative;
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .logo-icon {
-      width: 30px;
-      height: 30px;
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-    }
-
-    .logo-icon img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .logo-text {
-      font-family: var(--font-head);
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
-
-    .logo-sub {
-      font-size: 0.65rem;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-      margin-top: -1px;
-      text-transform: uppercase;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    #status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      transition: background .3s;
-    }
-
-    #status-dot.offline {
-      background: var(--muted);
-    }
-
-    #status-dot.thinking {
-      background: var(--accent);
-      animation: pulse 1.6s infinite;
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-        transform: scale(1);
-      }
-
-      50% {
-        opacity: .5;
-        transform: scale(1.3);
-      }
-    }
-
-    #status-label {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: .05em;
-    }
-
-    .btn-icon {
-      background: none;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 5px 9px;
-      font-size: 0.72rem;
+    .offline-banner-text code {
       font-family: var(--font-mono);
-      transition: all .2s;
-      white-space: nowrap;
+      font-size: 0.76rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: var(--text);
     }
 
-    .btn-icon:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .btn-icon.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    /* ── Messages ───────────────────────────────────────────────── */
+    /* ── Messages Stream ─────────────────────────────────────────── */
     #messages {
       flex: 1;
+      min-width: 0;
       overflow-y: auto;
-      padding: 28px 0;
+      overflow-x: hidden;
+      padding: 24px 0;
       display: flex;
       flex-direction: column;
-      gap: 20px;
-      scrollbar-width: none;
+      gap: 18px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
 
     #messages::-webkit-scrollbar {
-      display: none;
+      width: 6px;
+    }
+
+    #messages::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
     }
 
     .msg {
       display: flex;
       gap: 12px;
-      animation: fadeup .35s ease-out;
+      align-items: flex-start;
+      animation: fadeup 0.18s ease-out;
     }
 
     @keyframes fadeup {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .msg.user {
@@ -324,25 +322,27 @@
     }
 
     .avatar {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      font-size: 0.65rem;
-      font-family: var(--font-head);
-      font-weight: 700;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      margin-top: 2px;
     }
 
     .msg.user .avatar {
-      background: var(--border);
-      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
     }
 
     .msg.ai .avatar {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent);
+      background: var(--surface);
+      border: 1px solid var(--border);
       overflow: hidden;
       padding: 4px;
     }
@@ -356,7 +356,7 @@
     .msg-body {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
       max-width: 78%;
     }
 
@@ -366,9 +366,9 @@
 
     .bubble {
       padding: 11px 15px;
-      border-radius: 12px;
-      font-size: 0.93rem;
-      line-height: 1.55;
+      border-radius: 10px;
+      font-size: 0.925rem;
+      line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
       background: var(--surface);
@@ -376,776 +376,199 @@
       color: var(--text);
     }
 
-    .bubble.error {
-      border-color: rgba(244, 63, 94, .4);
-      color: var(--danger);
+    .msg.user .bubble {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
     }
 
     .bubble.action {
-      border-color: rgba(76, 201, 240, .25);
+      border-left: 2px solid var(--text-secondary);
+    }
+
+    .bubble.error {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger);
     }
 
     .msg-time {
-      font-size: 0.62rem;
+      font-size: 0.72rem;
       color: var(--muted);
-      opacity: .6;
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Thinking dots */
+    /* Thinking indicator */
     .thinking-dots {
       display: flex;
-      gap: 4px;
-      padding: 4px 0;
+      gap: 5px;
+      padding: 4px 2px;
     }
 
     .thinking-dots span {
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: var(--accent);
-      animation: wave 1.4s infinite;
+      background: var(--text-secondary);
+      animation: wave 1.2s infinite ease-in-out;
     }
 
-    .thinking-dots span:nth-child(2) {
-      animation-delay: .2s;
-    }
-
-    .thinking-dots span:nth-child(3) {
-      animation-delay: .4s;
-    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
 
     @keyframes wave {
-
-      0%,
-      60%,
-      100% {
-        transform: initial;
-        opacity: .3;
-      }
-
-      30% {
-        transform: translateY(-4px);
-        opacity: 1;
-      }
+      0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+      30% { opacity: 1; transform: translateY(-3px); }
     }
 
-    /* ── Input bar ──────────────────────────────────────────────── */
-    .input-bar {
-      padding: 20px 0 28px;
-      flex-shrink: 0;
-    }
-
-    .input-row {
+    /* Running apps list card */
+    .app-list {
       display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .app-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      align-items: center;
-      background: var(--surface);
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 14px;
-      transition: border-color .2s;
     }
 
-    .input-row:focus-within {
-      border-color: var(--accent);
-    }
-
-    #user-input {
-      flex: 1;
-      background: none;
-      border: none;
-      outline: none;
+    .app-name {
+      font-size: 0.84rem;
       color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 0.93rem;
-      resize: none;
-      max-height: 100px;
-      min-height: 22px;
-      line-height: 1.5;
-    }
-
-    #user-input::placeholder {
-      color: var(--muted);
-    }
-
-    #mic-btn,
-    #send-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      transition: all .2s;
-      flex-shrink: 0;
-      background: none;
-      border: 1px solid transparent;
-      color: var(--muted);
-    }
-
-    #mic-btn:hover,
-    #send-btn:hover {
-      color: var(--accent);
-      background: var(--accent-soft);
-      border-color: var(--accent);
-    }
-
-    #mic-btn.recording {
-      color: var(--danger);
-      background: rgba(244, 63, 94, .12);
-      border-color: var(--danger);
-    }
-
-    /* Waveform bars inside mic button */
-    #mic-waveform {
-      display: none;
-      align-items: center;
-      gap: 2px;
-      height: 16px;
-    }
-
-    #mic-waveform span {
-      display: block;
-      width: 2.5px;
-      background: var(--danger);
-      border-radius: 2px;
-      animation: none;
-      height: 4px;
-      transition: height 0.1s ease;
-    }
-
-    #mic-btn.recording #mic-waveform {
-      display: flex;
-    }
-
-    #mic-btn.recording #mic-icon {
-      display: none;
-    }
-
-    #mic-btn.recording {
-      animation: mic-glow 1.5s ease-in-out infinite;
-    }
-
-    @keyframes mic-glow {
-
-      0%,
-      100% {
-        box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.4);
-      }
-
-      50% {
-        box-shadow: 0 0 0 6px rgba(244, 63, 94, 0);
-      }
-    }
-
-    /* Interim voice text hint */
-    #voice-interim {
-      font-size: 0.72rem;
-      color: var(--accent);
-      font-family: var(--font-mono);
-      min-height: 1.2em;
-      padding: 2px 4px;
-      opacity: 0.8;
-      letter-spacing: 0.01em;
-      transition: opacity 0.2s;
-      white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 100%;
+      white-space: nowrap;
+      max-width: 280px;
     }
 
-    #send-btn:disabled {
-      opacity: .3;
-      cursor: not-allowed;
-    }
-
-    /* ── Hint chips ──────────────────────────────────────────────── */
-    .hints {
+    .app-actions {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-    }
-
-    .hint {
-      font-size: 0.68rem;
-      font-family: var(--font-mono);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 3px 10px;
-      cursor: pointer;
-      transition: all .2s;
-    }
-
-    .hint:hover {
-      color: var(--accent);
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    /* ── Welcome screen ─────────────────────────────────────────── */
-    #welcome {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 50px 0;
-      text-align: center;
-      animation: fadeup .5s ease-out;
-    }
-
-    #welcome .big-icon {
-      width: 52px;
-      height: 52px;
-      display: grid;
-      place-items: center;
-      margin-bottom: 6px;
-    }
-
-    #welcome h2 {
-      font-family: var(--font-head);
-      font-size: 1.5rem;
-      font-weight: 700;
-      letter-spacing: -.02em;
-    }
-
-    #welcome p {
-      font-size: 0.88rem;
-      color: var(--muted);
-      max-width: 400px;
-      line-height: 1.65;
-    }
-
-    #welcome .server-hint {
-      font-size: 0.7rem;
-      font-family: var(--font-mono);
-      color: var(--accent);
-      opacity: .7;
-      margin-top: 4px;
-    }
-
-    /* ── Toast ──────────────────────────────────────────────────── */
-    #toast {
-      position: fixed;
-      bottom: 28px;
-      left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 0.8rem;
-      padding: 9px 20px;
-      border-radius: 10px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, .5);
-      opacity: 0;
-      pointer-events: none;
-      transition: all .3s cubic-bezier(.4, 0, .2, 1);
-      z-index: 999;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* ── Trap panel ────────────────────────────────────────────── */
-    #trap-panel {
-      position: fixed;
-      top: 0;
-      right: 0;
-      width: 340px;
-      height: 100vh;
-      background: var(--surface);
-      border-left: 1px solid var(--border);
-      z-index: 1000;
-      display: flex;
-      flex-direction: column;
-      transform: translateX(100%);
-      transition: transform .4s cubic-bezier(.4, 0, .2, 1);
-      box-shadow: -20px 0 60px rgba(0, 0, 0, .3);
-    }
-
-    #trap-panel.open {
-      transform: translateX(0);
-    }
-
-    .trap-header {
-      padding: 20px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      gap: 6px;
       flex-shrink: 0;
     }
 
-    .trap-header h3 {
-      font-family: var(--font-head);
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-
-    .trap-close-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 1.2rem;
+    .app-btn {
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      border-radius: 6px;
       cursor: pointer;
-      padding: 4px;
-      transition: color .2s;
-    }
-
-    .trap-close-btn:hover {
-      color: var(--danger);
-    }
-
-    .trap-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      scrollbar-width: none;
-    }
-
-    .trap-card {
-      background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .trap-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .trap-name-badge {
-      font-family: var(--font-head);
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
-    .trap-tag-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .trap-tag {
-      font-size: 0.68rem;
-      font-family: var(--font-mono);
-      padding: 2px 7px;
-      border-radius: 4px;
-      background: var(--border);
-      color: var(--muted);
-    }
-
-    .trap-tag.site {
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-
-    .trap-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: 2px;
-    }
-
-    .trap-run-btn {
-      flex: 1;
-      padding: 7px 0;
-      font-size: 0.72rem;
-      font-weight: 600;
-      background: var(--accent);
-      border: none;
-      color: var(--bg);
-      border-radius: 7px;
-      cursor: pointer;
-      transition: opacity .2s;
-    }
-
-    .trap-run-btn:hover {
-      opacity: .85;
-    }
-
-    .trap-edit-btn {
-      padding: 7px 10px;
-      font-size: 0.72rem;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--success);
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all .2s;
-    }
-
-    .trap-edit-btn:hover {
-      border-color: var(--success);
-      background: rgba(16, 185, 129, .1);
-    }
-
-    .trap-close-trap-btn {
-      padding: 7px 10px;
-      font-size: 0.72rem;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all .2s;
-    }
-
-    .trap-close-trap-btn:hover {
-      border-color: var(--muted);
-      background: rgba(148, 163, 184, .1);
-    }
-
-    .trap-del-btn {
-      padding: 7px 10px;
-      font-size: 0.72rem;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--danger);
-      border-radius: 7px;
-      cursor: pointer;
-      transition: all .2s;
-    }
-
-    .trap-del-btn:hover {
-      border-color: var(--danger);
-      background: rgba(244, 63, 94, .1);
-    }
-
-    .trap-form {
-      background: rgba(255, 255, 255, .03);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .trap-form h4 {
-      font-family: var(--font-head);
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: var(--muted);
-    }
-
-    .trap-input {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 9px 11px;
-      color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 0.82rem;
-      width: 100%;
-      transition: border-color .2s;
-    }
-
-    .trap-input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .trap-save-btn {
-      padding: 9px;
-      background: var(--accent);
-      border: none;
-      color: var(--bg);
-      font-weight: 700;
-      font-size: 0.8rem;
-      border-radius: 7px;
-      cursor: pointer;
-      transition: opacity .2s;
-    }
-
-    .trap-save-btn:hover {
-      opacity: .85;
-    }
-
-    .trap-cancel-btn {
-      padding: 9px;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 0.78rem;
-    }
-
-    /* TTS active */
-    #tts-btn.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    #trap-btn.active {
-      border-color: var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    /* ── Sleep Overlay ──────────────────────────────────────────── */
-    #sleep-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 13, 17, 0.92);
-      backdrop-filter: blur(8px);
-      z-index: 3000;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      text-align: center;
-      animation: fadeup .4s ease-out;
-    }
-
-    #sleep-overlay.active {
-      display: flex;
-    }
-
-    .sleep-icon {
-      font-size: 3.5rem;
-      animation: pulse 2.5s infinite;
-    }
-
-    .sleep-title {
-      font-family: var(--font-head);
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--text);
-      letter-spacing: -0.02em;
-    }
-
-    .sleep-sub {
-      font-size: 0.85rem;
-      color: var(--muted);
-      max-width: 280px;
-      line-height: 1.6;
-    }
-
-    .sleep-wake-btn {
-      margin-top: 10px;
-      padding: 10px 28px;
-      background: none;
-      border: 1px solid var(--accent);
-      color: var(--accent);
-      border-radius: 10px;
-      font-family: var(--font-mono);
-      font-size: 0.78rem;
-      cursor: pointer;
-      transition: all .2s;
-    }
-
-    .sleep-wake-btn:hover {
-      background: var(--accent-soft);
-    }
-
-    /* ── Modals (Note & Ask AI) ─────────────────────────────────── */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, .65);
-      backdrop-filter: blur(4px);
-      z-index: 2000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity .25s;
-    }
-
-    .modal-overlay.open {
-      opacity: 1;
-      pointer-events: all;
-    }
-
-    .modal-box {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      width: 420px;
-      max-width: 90vw;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .6);
-      transform: translateY(12px);
-      transition: transform .25s;
+      color: var(--text-secondary);
+      transition: all 0.15s ease;
     }
 
-    .modal-overlay.open .modal-box {
-      transform: translateY(0);
-    }
-
-    .modal-title {
-      font-family: var(--font-head);
-      font-size: 1rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .modal-textarea {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
+    .app-btn.app-launch:hover {
+      border-color: var(--border-strong);
       color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 0.9rem;
-      resize: vertical;
-      min-height: 90px;
-      width: 100%;
-      transition: border-color .2s;
-      line-height: 1.55;
+      background: var(--surface-3);
     }
 
-    .modal-textarea:focus {
-      outline: none;
-      border-color: var(--accent);
+    .app-btn.app-close:hover {
+      border-color: var(--danger-border);
+      color: var(--danger);
+      background: var(--danger-bg);
     }
 
-    .modal-input {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 14px;
-      color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 0.9rem;
-      width: 100%;
-      transition: border-color .2s;
-    }
-
-    .modal-input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    .modal-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .modal-submit {
-      flex: 1;
-      padding: 10px;
-      background: var(--accent);
-      border: none;
-      color: var(--bg);
-      font-weight: 700;
-      font-size: 0.85rem;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: opacity .2s;
-    }
-
-    .modal-submit:hover {
-      opacity: .85;
-    }
-
-    .modal-cancel {
-      padding: 10px 16px;
-      background: none;
-      border: 1px solid var(--border);
-      color: var(--muted);
-      border-radius: 9px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      transition: all .2s;
-    }
-
-    .modal-cancel:hover {
-      border-color: var(--muted);
-    }
-
-    .modal-hint {
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-family: var(--font-mono);
-      padding: 3px 0;
-    }
-
-    /* ── Dashboard & Widgets ────────────────────────────────────── */
+    /* ── Dashboard / Welcome ─────────────────────────────────────── */
     #welcome {
       display: flex;
       flex-direction: column;
       gap: 24px;
-      padding: 10px 0;
+      padding: 6px 0 12px;
       width: 100%;
-      max-width: 100%;
     }
 
     .welcome-header {
       display: flex;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 4px;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .welcome-title-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .welcome-title-row > div {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .welcome-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px;
+      object-fit: contain;
+      flex-shrink: 0;
     }
 
     .welcome-header h2 {
       font-family: var(--font-head);
-      font-size: 1.35rem;
-      font-weight: 700;
-      background: linear-gradient(135deg, var(--accent), #4361ee);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    #welcome .server-hint {
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
     }
 
     .dashboard-stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
       width: 100%;
     }
 
     .stat-card {
-      background: rgba(21, 24, 30, 0.55);
+      min-width: 0;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
+      border-radius: 10px;
+      padding: 16px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      position: relative;
-      overflow: hidden;
-      backdrop-filter: blur(16px);
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24);
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
     .stat-card:hover {
-      border-color: var(--accent);
-      transform: translateY(-4px);
-      box-shadow: 0 12px 30px rgba(76, 201, 240, 0.12);
-      background: rgba(21, 24, 30, 0.75);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
     }
 
     .stat-gauge-wrapper {
       position: relative;
-      width: 60px;
-      height: 60px;
+      width: 56px;
+      height: 56px;
       display: grid;
       place-items: center;
     }
@@ -1155,20 +578,22 @@
     }
 
     .progress-ring-circle-bg {
-      stroke: rgba(255, 255, 255, 0.03);
+      stroke: var(--border);
     }
 
     .progress-ring-circle {
       stroke-dasharray: 138.2;
       stroke-dashoffset: 138.2;
-      transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s ease;
     }
 
     .stat-gauge-value {
       position: absolute;
-      font-size: 0.72rem;
-      font-weight: 700;
+      font-size: 0.74rem;
+      font-weight: 600;
       font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
       color: var(--text);
     }
 
@@ -1177,116 +602,121 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 4px;
+      gap: 2px;
     }
 
     .stat-label {
-      font-size: 0.65rem;
-      font-weight: 700;
-      color: var(--muted);
-      letter-spacing: 0.08em;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
       text-transform: uppercase;
     }
 
     .stat-sub {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       color: var(--muted);
       font-family: var(--font-mono);
-      opacity: 0.85;
+      font-variant-numeric: tabular-nums;
     }
 
     .dashboard-section {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     .dashboard-section h3 {
-      font-family: var(--font-head);
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.75rem;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       color: var(--muted);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 6px;
     }
 
     .quick-controls-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
     }
 
     .control-btn {
-      background: rgba(21, 24, 30, 0.4);
+      min-width: 0;
+      background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text);
+      color: var(--text-secondary);
       font-family: var(--font-ui);
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       font-weight: 500;
-      padding: 10px 14px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 8px;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
     }
 
     .control-btn:hover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent);
-      transform: translateY(-1px);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .control-btn svg {
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: color 0.15s ease;
+    }
+
+    .control-btn:hover svg {
+      color: var(--text);
     }
 
     .speed-dial-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 10px;
+      gap: 8px;
     }
 
     .speed-card {
-      background: rgba(21, 24, 30, 0.4);
+      min-width: 0;
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 6px;
+      border-radius: 8px;
+      padding: 12px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 7px;
       cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
 
     .speed-card:hover {
-      border-color: var(--accent);
-      transform: scale(1.05) translateY(-2px);
-      background: var(--accent-soft);
-      box-shadow: 0 6px 20px rgba(76, 201, 240, 0.08);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
     }
 
     .speed-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
       display: grid;
       place-items: center;
-      font-size: 1.15rem;
-      background: rgba(255, 255, 255, 0.03);
-      transition: background 0.2s;
-    }
-
-    .speed-card:hover .speed-icon {
-      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
     }
 
     .speed-title {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-secondary);
       text-align: center;
     }
 
@@ -1294,14 +724,35 @@
       color: var(--text);
     }
 
-    /* ── Search Engine Selector ─────────────────────────────────── */
+    /* ── Composer / Input Bar ────────────────────────────────────── */
+    .input-bar {
+      padding: 12px 0 20px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--border-strong);
+    }
+
     .search-engine-selector-container {
       display: flex;
       align-items: center;
       border-right: 1px solid var(--border);
-      margin-left: -4px;
-      margin-right: 8px;
       padding-right: 8px;
+      margin-right: 2px;
     }
 
     .custom-dropdown {
@@ -1310,39 +761,44 @@
     }
 
     .dropdown-trigger-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 9px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 6px;
       cursor: pointer;
-      display: grid;
-      place-items: center;
-      background: none;
-      border: 1px solid transparent;
-      color: var(--muted);
-      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
 
     .dropdown-trigger-btn:hover,
     .dropdown-trigger-btn.active {
-      color: var(--accent);
-      background: var(--accent-soft);
-      border-color: var(--accent);
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-3);
     }
 
     .dropdown-popover {
       position: absolute;
-      bottom: 46px;
-      left: -8px;
-      width: 180px;
+      bottom: 40px;
+      left: 0;
+      width: 170px;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 5px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
       opacity: 0;
       pointer-events: none;
-      transform: translateY(8px);
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateY(4px);
+      transition: all 0.15s ease;
       z-index: 1001;
       display: flex;
       flex-direction: column;
@@ -1358,43 +814,250 @@
     .dropdown-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 9px 12px;
-      border-radius: 9px;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 6px;
       font-size: 0.8rem;
       font-weight: 500;
-      color: var(--muted);
+      color: var(--text-secondary);
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background 0.12s ease, color 0.12s ease;
     }
 
     .dropdown-item:hover {
       color: var(--text);
-      background: rgba(255, 255, 255, 0.03);
+      background: var(--surface-2);
     }
 
     .dropdown-item.active {
-      color: var(--accent);
-      background: var(--accent-soft);
+      color: var(--text);
+      background: var(--surface-3);
+      font-weight: 600;
     }
 
-    .engine-icon {
-      font-size: 0.95rem;
+    .engine-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    #user-input {
+      flex: 1;
+      min-width: 0;
+      width: 0;
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.94rem;
+      resize: none;
+      max-height: 110px;
+      min-height: 24px;
+      overflow-y: hidden;
+      line-height: 1.5;
+      padding: 2px 4px;
+    }
+
+    #user-input::placeholder {
+      color: var(--placeholder);
+    }
+
+    #mic-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      cursor: pointer;
       display: grid;
       place-items: center;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
     }
 
-    /* ── Tabbed Side Panel ───────────────────────────────────────── */
+    #mic-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+
+    #mic-btn.recording {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    #send-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: var(--accent-ink);
+    }
+
+    #send-btn:hover:not(:disabled) {
+      background: #e4e4e7;
+    }
+
+    #send-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    #mic-waveform {
+      display: none;
+      align-items: center;
+      gap: 2px;
+      height: 16px;
+    }
+
+    #mic-waveform span {
+      display: block;
+      width: 2.5px;
+      background: var(--danger);
+      border-radius: 2px;
+      height: 4px;
+      transition: height 0.1s ease;
+    }
+
+    #mic-btn.recording #mic-waveform { display: flex; }
+    #mic-btn.recording #mic-icon { display: none; }
+
+    #voice-interim {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      min-height: 1.1em;
+      padding: 4px 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hints {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .hint:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    /* ── Toast ───────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.82rem;
+      padding: 8px 16px;
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 2500;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Control Center Slide Drawer ─────────────────────────────── */
+    #trap-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 380px;
+      max-width: 100vw;
+      height: 100vh;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.2, 0, 0, 1);
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
+    }
+
+    #trap-panel.open {
+      transform: translateX(0);
+    }
+
+    .trap-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .trap-header h3 {
+      font-family: var(--font-head);
+      font-size: 0.92rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .trap-close-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .trap-close-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
     .panel-tabs {
       display: flex;
       position: relative;
-      background: rgba(255, 255, 255, 0.02);
-      border-bottom: 1px solid var(--border);
-      padding: 4px;
-      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px;
+      gap: 3px;
       flex-shrink: 0;
-      border-radius: 12px;
-      margin: 10px 14px;
+      border-radius: 8px;
+      margin: 12px 16px 4px;
     }
 
     .panel-tab {
@@ -1404,36 +1067,41 @@
       color: var(--muted);
       font-family: var(--font-ui);
       font-size: 0.78rem;
-      font-weight: 600;
-      padding: 8px 0;
+      font-weight: 500;
+      padding: 7px 0;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: color 0.15s ease;
       text-align: center;
       position: relative;
       z-index: 2;
-      border-radius: 8px;
+      border-radius: 6px;
     }
 
-    .panel-tab:hover {
-      color: var(--text);
-    }
-
-    .panel-tab.active {
-      color: var(--accent);
-    }
+    .panel-tab:hover { color: var(--text-secondary); }
+    .panel-tab.active { color: var(--text); font-weight: 600; }
 
     .tab-slider {
       position: absolute;
-      top: 4px;
-      left: 4px;
-      height: calc(100% - 8px);
-      width: calc(25% - 5px);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      top: 3px;
+      left: 3px;
+      height: calc(100% - 6px);
+      width: calc(25% - 4.5px);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
       z-index: 1;
-      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .trap-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
 
     .tab-content {
@@ -1446,27 +1114,159 @@
     .tab-content.active {
       display: flex;
     }
-    
-    /* Specs Tab */
-    .specs-card {
+
+    .trap-card {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 9px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .trap-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .trap-name-badge {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .trap-tag-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .trap-tag {
+      font-size: 0.7rem;
+      font-family: var(--font-mono);
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .trap-tag.site {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .trap-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .trap-run-btn {
+      flex: 1;
+      padding: 6px 0;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--accent);
+      border: none;
+      color: var(--accent-ink);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .trap-run-btn:hover { background: #e4e4e7; }
+
+    .trap-edit-btn,
+    .trap-close-trap-btn,
+    .trap-del-btn {
+      padding: 6px 9px;
+      font-size: 0.74rem;
+      font-weight: 500;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .trap-edit-btn:hover { border-color: var(--success-border); color: var(--success); }
+    .trap-close-trap-btn:hover { border-color: var(--border-strong); color: var(--text); }
+    .trap-del-btn:hover { border-color: var(--danger-border); color: var(--danger); }
+
+    .trap-form {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
       padding: 14px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      max-height: 100%;
-      overflow-y: auto;
+      gap: 9px;
+    }
+
+    .trap-form h4 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .trap-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.84rem;
+      width: 100%;
+    }
+
+    .trap-input::placeholder { color: var(--placeholder); }
+    .trap-input:focus { outline: none; border-color: var(--border-strong); }
+
+    .trap-save-btn {
+      padding: 9px 12px;
+      background: var(--accent);
+      border: none;
+      color: var(--accent-ink);
+      font-weight: 600;
+      font-size: 0.8rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .trap-save-btn:hover { background: #e4e4e7; }
+
+    .trap-cancel-btn {
+      padding: 8px;
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 7px;
+      cursor: pointer;
       font-size: 0.78rem;
-      line-height: 1.55;
+    }
+
+    .specs-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.8rem;
+      line-height: 1.5;
     }
 
     .spec-row {
       display: flex;
       justify-content: space-between;
-      border-bottom: 1px dashed var(--border);
-      padding-bottom: 6px;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 7px;
     }
 
     .spec-row:last-child {
@@ -1482,34 +1282,30 @@
     .spec-value {
       color: var(--text);
       font-family: var(--font-mono);
-      font-weight: 600;
+      font-weight: 500;
       text-align: right;
+      word-break: break-word;
     }
 
-    /* History Tab */
     .history-actions {
       display: flex;
       justify-content: flex-end;
-      padding-bottom: 4px;
-      flex-shrink: 0;
     }
 
     .btn-clear-history {
-      background: none;
+      background: var(--bg);
       border: 1px solid var(--border);
-      color: var(--danger);
+      color: var(--text-secondary);
       font-family: var(--font-mono);
-      font-size: 0.68rem;
-      font-weight: 600;
-      padding: 4px 8px;
+      font-size: 0.72rem;
+      padding: 4px 10px;
       border-radius: 6px;
       cursor: pointer;
-      transition: all 0.2s;
     }
 
     .btn-clear-history:hover {
-      background: rgba(244, 63, 94, 0.08);
-      border-color: var(--danger);
+      border-color: var(--danger-border);
+      color: var(--danger);
     }
 
     #history-list {
@@ -1518,24 +1314,22 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      scrollbar-width: none;
     }
 
     .history-item {
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 8px;
       padding: 10px 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      transition: all 0.2s;
+      gap: 5px;
+      transition: border-color 0.15s ease;
     }
 
     .history-item:hover {
-      border-color: var(--accent);
-      transform: translateX(-2px);
+      border-color: var(--border-strong);
     }
 
     .history-item-top {
@@ -1545,66 +1339,184 @@
     }
 
     .history-badge {
-      font-size: 0.6rem;
+      font-size: 0.66rem;
       font-family: var(--font-mono);
-      font-weight: 700;
+      font-weight: 600;
       padding: 1px 6px;
       border-radius: 4px;
       text-transform: uppercase;
-    }
-
-    .history-badge.search {
-      background: rgba(76, 201, 240, 0.12);
-      color: var(--accent);
-    }
-
-    .history-badge.site {
-      background: rgba(16, 185, 129, 0.12);
-      color: var(--success);
-    }
-
-    .history-badge.app {
-      background: rgba(67, 97, 238, 0.12);
-      color: #4361ee;
-    }
-
-    .history-badge.ai {
-      background: rgba(244, 63, 94, 0.12);
-      color: var(--danger);
-    }
-
-    .history-badge.other {
-      background: var(--border);
-      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
     }
 
     .history-time {
-      font-size: 0.6rem;
+      font-size: 0.68rem;
       font-family: var(--font-mono);
       color: var(--muted);
-      opacity: 0.6;
     }
 
     .history-text {
-      font-size: 0.8rem;
+      font-size: 0.84rem;
       color: var(--text);
-      word-break: break-all;
-      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    /* ── Sleep Overlay & Modals ──────────────────────────────────── */
+    #sleep-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.94);
+      z-index: 3000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    #sleep-overlay.active { display: flex; }
+
+    .sleep-title {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .sleep-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+      max-width: 300px;
+    }
+
+    .sleep-wake-btn {
+      margin-top: 8px;
+      padding: 10px 22px;
+      background: var(--accent);
+      border: none;
+      color: var(--accent-ink);
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 22px;
+      width: 440px;
+      max-width: 92vw;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .modal-textarea,
+    .modal-input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .modal-textarea { min-height: 92px; resize: vertical; line-height: 1.5; }
+    .modal-textarea:focus,
+    .modal-input:focus { outline: none; border-color: var(--border-strong); }
+
+    .modal-hint {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .modal-row { display: flex; gap: 8px; }
+
+    .modal-submit {
+      flex: 1;
+      padding: 9px 14px;
+      background: var(--accent);
+      border: none;
+      color: var(--accent-ink);
+      font-weight: 600;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .modal-cancel {
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    /* ── Responsive Breakpoints ──────────────────────────────────── */
+    @media (max-width: 768px) {
+      #app { padding: 0 14px; }
+      header { flex-wrap: wrap; padding: 12px 0; gap: 10px; }
+      .header-right { width: 100%; justify-content: flex-start; gap: 6px; }
+      .conn-pill, .net-badge { font-size: 0.71rem; padding: 3px 8px; }
+      .btn-icon { padding: 5px 8px; font-size: 0.74rem; }
+      .dashboard-stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .quick-controls-grid { grid-template-columns: repeat(2, 1fr); }
+      .speed-dial-grid { grid-template-columns: repeat(3, 1fr); }
+      .msg-body { max-width: 88%; }
+    }
+
+    @media (max-width: 480px) {
+      .welcome-header h2 { font-size: 1.12rem; }
+      .dashboard-stats-grid { gap: 8px; }
+      .stat-card { padding: 12px 8px; }
+      .control-btn { padding: 9px 10px; font-size: 0.78rem; }
+      .input-row { gap: 6px; padding: 7px 8px; }
+      .search-engine-selector-container { padding-right: 6px; margin-right: 0; }
+      .dropdown-trigger-btn { padding: 0 7px; font-size: 0.71rem; }
+      .hints { gap: 5px; }
+      .hint { font-size: 0.7rem; padding: 3px 7px; }
     }
   </style>
 </head>
 
 <body>
-  <!-- Ambient Background Orbs -->
-  <div class="bg-glow-orb orb-tl"></div>
-  <div class="bg-glow-orb orb-br"></div>
-
   <!-- Sleep Overlay -->
   <div id="sleep-overlay">
-    <div class="sleep-icon">😴</div>
-    <div class="sleep-title">CIPHER SLEEPING</div>
-    <div class="sleep-sub">Mic is off. CIPHER can't hear any commands right now.</div>
-    <button class="sleep-wake-btn" onclick="wakeFromSleep()">🎙 Click to Wake Up</button>
+    <div class="sleep-title">CIPHER Standby</div>
+    <div class="sleep-sub">Microphone is off. Click below to resume voice listening.</div>
+    <button class="sleep-wake-btn" onclick="wakeFromSleep()">Resume Listening</button>
   </div>
 
   <div id="app">
@@ -1613,32 +1525,39 @@
     <header>
       <div class="logo">
         <div class="logo-icon"><img src="images/logo.png" alt="CIPHER" /></div>
-        <div>
+        <div class="logo-meta">
           <div class="logo-text">CIPHER</div>
-          <div class="logo-sub">On-Device AI · v3.0</div>
+          <span class="logo-sub">v3.0</span>
         </div>
       </div>
       <div class="header-right">
-        <div id="status-dot"></div>
-        <span id="status-label">CHECKING</span>
-        <div id="network-badge" class="net-badge online"><span class="net-dot"></span><span id="net-text">LOCAL LLM</span></div>
-        <button class="btn-icon" id="tts-btn" onclick="toggleTTS()" title="Toggle voice replies">🔊 TTS</button>
-        <button class="btn-icon" id="builder-quick-btn" onclick="openBuilderTab()" title="Antigravity Autonomous Verify Loop">BUILD</button>
-        <button class="btn-icon" id="trap-btn" onclick="toggleTrapPanel()" title="Control Center">CTRL</button>
-        <button class="btn-icon" onclick="clearChat()" title="Clear conversation">CLR</button>
+        <div class="conn-pill" title="Backend connection state">
+          <span id="status-dot"></span>
+          <span id="status-label">Connecting</span>
+        </div>
+        <div id="network-badge" class="net-badge muted" title="AI & execution mode">
+          <span class="net-dot"></span>
+          <span id="net-text">Checking</span>
+        </div>
+        <button class="btn-icon active" id="home-btn" onclick="toggleWelcome()" title="Toggle telemetry dashboard">Dashboard</button>
+        <button class="btn-icon" id="tts-btn" onclick="toggleTTS()" title="Toggle spoken responses">Voice</button>
+        <button class="btn-icon" id="builder-quick-btn" onclick="openBuilderTab()" title="Antigravity Autonomous Verify Loop">Verify</button>
+        <button class="btn-icon" id="trap-btn" onclick="toggleTrapPanel()" title="Control Center">Controls</button>
+        <button class="btn-icon" onclick="clearChat()" title="Clear conversation">Clear</button>
       </div>
     </header>
 
-    <!-- Offline Alert Banner -->
+    <!-- Context Notice Banner -->
     <div id="offline-banner" class="offline-banner">
-      <span class="offline-icon">⚡</span>
-      <span><strong>100% Local Sovereign Mode:</strong> All desktop commands and on-device LLM inference run inside this laptop without third-party clouds.</span>
+      <span class="offline-banner-text" id="offline-banner-text">
+        Browser Mode — math, time, and web shortcuts run locally. Start <code>python server.py</code> for OS controls &amp; on-device Ollama LLM.
+      </span>
     </div>
 
-    <!-- Control Center Panel -->
+    <!-- Control Center Slide Drawer -->
     <div id="trap-panel">
       <div class="trap-header">
-        <h3>🎛 CONTROL CENTER</h3>
+        <h3>Control Center</h3>
         <button class="trap-close-btn" onclick="toggleTrapPanel()" title="Close panel">✕</button>
       </div>
       <div class="panel-tabs">
@@ -1649,15 +1568,15 @@
         <button class="panel-tab" id="tab-specs" onclick="switchPanelTab('specs')">Specs</button>
       </div>
       <div class="trap-body">
-        <!-- Traps Tab Content -->
+        <!-- Traps Tab -->
         <div id="tab-content-traps" class="tab-content active">
           <div id="trap-list"></div>
           <div class="trap-form">
-            <h4 id="trap-form-title">+ New Trap</h4>
-            <input class="trap-input" id="trap-new-name" placeholder="Trap name (e.g. morning, work)" />
-            <input class="trap-input" id="trap-new-apps" placeholder="Apps: brave, terminal, code …" />
-            <input class="trap-input" id="trap-new-sites" placeholder="Sites: youtube, github, docs …" />
-            <button class="trap-save-btn" id="trap-save-btn" onclick="saveTrap()">SAVE TRAP</button>
+            <h4 id="trap-form-title">New Trap Routine</h4>
+            <input class="trap-input" id="trap-new-name" placeholder="Name (e.g. morning, focus)" />
+            <input class="trap-input" id="trap-new-apps" placeholder="Apps: code, terminal, chrome" />
+            <input class="trap-input" id="trap-new-sites" placeholder="Sites: github, youtube, docs" />
+            <button class="trap-save-btn" id="trap-save-btn" onclick="saveTrap()">Save Trap</button>
           </div>
         </div>
 
@@ -1665,20 +1584,22 @@
         <div id="tab-content-builder" class="tab-content">
           <div class="trap-form">
             <h4>Antigravity ↔ CIPHER Verify Loop</h4>
-            <input class="trap-input" id="loop-workspace" placeholder="Git repo path (e.g. /home/ribs/Projects/app)" />
+            <input class="trap-input" id="loop-workspace" placeholder="Git repo path (e.g. C:\free\CIPHER)" />
             <textarea class="trap-input" id="loop-goal" rows="2" placeholder="What should Antigravity build or fix?"></textarea>
-            <textarea class="trap-input" id="loop-script" rows="2" placeholder="User acceptance script / expected outcome..."></textarea>
+            <textarea class="trap-input" id="loop-script" rows="2" placeholder="Acceptance script / expected behavior"></textarea>
             <input class="trap-input" id="loop-verify" placeholder="Verify command (optional, e.g. pytest -q)" />
             <div style="display:flex;gap:8px;align-items:center;">
-              <select class="trap-input" id="loop-model" style="flex:1"></select>
+              <select class="trap-input" id="loop-model" style="flex:1">
+                <option value="">Default local model</option>
+              </select>
               <input class="trap-input" id="loop-iters" type="number" min="1" max="5" value="3" style="width:72px" title="Max iterations" />
             </div>
-            <button class="trap-save-btn" id="loop-start-btn" onclick="startVerifyLoop()">RUN &amp; VERIFY WITH ANTIGRAVITY</button>
+            <button class="trap-save-btn" id="loop-start-btn" onclick="startVerifyLoop()">Run Verify Loop</button>
           </div>
           <div id="loop-status-box" class="specs-card">No verification loop started yet.</div>
         </div>
 
-        <!-- History Tab Content -->
+        <!-- History Tab -->
         <div id="tab-content-history" class="tab-content">
           <div class="history-actions">
             <button class="btn-clear-history" onclick="clearCommandHistory()">Clear History</button>
@@ -1686,129 +1607,166 @@
           <div id="history-list"></div>
         </div>
 
-        <!-- Specs Tab Content -->
+        <!-- Specs Tab -->
         <div id="tab-content-specs" class="tab-content">
-          <div class="specs-card" id="specs-list">
-            Loading system specifications...
-          </div>
+          <div class="specs-card" id="specs-list"></div>
         </div>
       </div>
     </div>
 
-    <!-- Messages -->
+    <!-- Main Messages & Dashboard Area -->
     <div id="messages">
       <div id="welcome">
         <div class="welcome-header">
-          <img src="images/logo.png" style="width:40px;height:40px;object-fit:contain;" alt="CIPHER" />
-          <div>
-            <h2>CIPHER Dashboard</h2>
-            <div class="server-hint" id="server-hint">Checking server status...</div>
+          <div class="welcome-title-row">
+            <img src="images/logo.png" class="welcome-logo" alt="CIPHER" />
+            <div>
+              <h2>CIPHER Console</h2>
+              <div class="server-hint" id="server-hint">Checking local server connection…</div>
+            </div>
           </div>
         </div>
 
-        <!-- System Stats widgets (polled live) -->
+        <!-- Telemetry Grid -->
         <div class="dashboard-stats-grid">
-          <div class="stat-card" id="stat-cpu-card">
+          <div class="stat-card" id="stat-cpu-card" onclick="sendCommand('what is using my ram')" title="Inspect top processes">
             <div class="stat-gauge-wrapper">
-              <svg class="progress-ring" width="60" height="60">
-                <circle class="progress-ring-circle-bg" stroke="rgba(255,255,255,0.03)" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
-                <circle class="progress-ring-circle" id="stat-cpu-circle" stroke="var(--accent)" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
+              <svg class="progress-ring" width="56" height="56">
+                <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-cpu-circle" stroke="#fafafa" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
-              <span class="stat-gauge-value" id="stat-cpu-val">0%</span>
+              <span class="stat-gauge-value" id="stat-cpu-val">--%</span>
             </div>
             <div class="stat-info">
-              <span class="stat-label">CPU LOAD</span>
-            </div>
-          </div>
-          
-          <div class="stat-card" id="stat-ram-card">
-            <div class="stat-gauge-wrapper">
-              <svg class="progress-ring" width="60" height="60">
-                <circle class="progress-ring-circle-bg" stroke="rgba(255,255,255,0.03)" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
-                <circle class="progress-ring-circle" id="stat-ram-circle" stroke="#4361ee" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
-              </svg>
-              <span class="stat-gauge-value" id="stat-ram-val">0%</span>
-            </div>
-            <div class="stat-info">
-              <span class="stat-label">RAM USED</span>
-              <span class="stat-sub" id="stat-ram-sub">0/0 GB</span>
+              <span class="stat-label">CPU</span>
+              <span class="stat-sub" id="stat-cpu-sub">Checking</span>
             </div>
           </div>
 
-          <div class="stat-card" id="stat-battery-card">
+          <div class="stat-card" id="stat-ram-card" onclick="sendCommand('what is using my ram')" title="Inspect memory usage">
             <div class="stat-gauge-wrapper">
-              <svg class="progress-ring" width="60" height="60">
-                <circle class="progress-ring-circle-bg" stroke="rgba(255,255,255,0.03)" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
-                <circle class="progress-ring-circle" id="stat-battery-circle" stroke="var(--success)" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
+              <svg class="progress-ring" width="56" height="56">
+                <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-ram-circle" stroke="#d4d4d8" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+              </svg>
+              <span class="stat-gauge-value" id="stat-ram-val">--%</span>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Memory</span>
+              <span class="stat-sub" id="stat-ram-sub">Checking</span>
+            </div>
+          </div>
+
+          <div class="stat-card" id="stat-battery-card" onclick="sendCommand('battery')" title="Battery health">
+            <div class="stat-gauge-wrapper">
+              <svg class="progress-ring" width="56" height="56">
+                <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-battery-circle" stroke="#4ade80" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
               <span class="stat-gauge-value" id="stat-battery-val">--%</span>
             </div>
             <div class="stat-info">
-              <span class="stat-label">BATTERY</span>
-              <span class="stat-sub" id="stat-battery-sub">Checking...</span>
+              <span class="stat-label">Power</span>
+              <span class="stat-sub" id="stat-battery-sub">Checking</span>
             </div>
           </div>
 
-          <div class="stat-card" id="stat-disk-card" onclick="sendCommand('disk space')" style="cursor:pointer;" title="Click for storage details">
+          <div class="stat-card" id="stat-disk-card" onclick="sendCommand('disk space')" title="Storage usage">
             <div class="stat-gauge-wrapper">
-              <svg class="progress-ring" width="60" height="60">
-                <circle class="progress-ring-circle-bg" stroke="rgba(255,255,255,0.03)" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
-                <circle class="progress-ring-circle" id="stat-disk-circle" stroke="#a855f7" stroke-width="3.5" fill="transparent" r="22" cx="30" cy="30"/>
+              <svg class="progress-ring" width="56" height="56">
+                <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-disk-circle" stroke="#a1a1aa" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
               <span class="stat-gauge-value" id="stat-disk-val">--%</span>
             </div>
             <div class="stat-info">
-              <span class="stat-label">STORAGE</span>
-              <span class="stat-sub" id="stat-disk-sub">Checking...</span>
+              <span class="stat-label">Storage</span>
+              <span class="stat-sub" id="stat-disk-sub">Checking</span>
             </div>
           </div>
         </div>
 
-        <!-- Quick OS Controls -->
+        <!-- Quick OS Actions -->
         <div class="dashboard-section">
-          <h3>🎛 Quick Controls</h3>
+          <h3>Quick Actions</h3>
           <div class="quick-controls-grid">
-            <button class="control-btn" onclick="sendCommand('take a screenshot')">📸 Screenshot</button>
-            <button class="control-btn" onclick="toggleDashboardMute()" id="dashboard-mute-btn">🔊 Mute</button>
-            <button class="control-btn" onclick="sendCommand('lock screen')">🔒 Lock PC</button>
-            <button class="control-btn" onclick="sendCommand('cipher sleep')">😴 Sleep Mode</button>
-            <button class="control-btn" onclick="sendCommand('play music')">⏯️ Play/Pause</button>
-            <button class="control-btn" onclick="sendCommand('next song')">⏭️ Skip Song</button>
-            <button class="control-btn" onclick="sendCommand('what is using my ram')">🧠 Heavy Apps</button>
-            <button class="control-btn" onclick="sendCommand('set a timer for 5 minutes')">⏱️ 5m Timer</button>
-            <button class="control-btn" onclick="sendCommand('empty recycle bin')">🗑️ Clean Bin</button>
-            <button class="control-btn" onclick="sendCommand('what is my ip')">📍 My IP</button>
-            <button class="control-btn" onclick="sendCommand('calculate 25 * 4')">🧮 Math Calc</button>
-            <button class="control-btn" onclick="sendCommand('help')">💡 Guide</button>
+            <button class="control-btn" onclick="sendCommand('take a screenshot')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="12" cy="11" r="3"/></svg>
+              <span>Screenshot</span>
+            </button>
+            <button class="control-btn" onclick="toggleDashboardMute()" id="dashboard-mute-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              <span>Mute Audio</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('lock screen')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Lock Screen</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('what is using my ram')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+              <span>Top RAM</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('play music')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span>Play / Pause</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('next song')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              <span>Next Track</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('set a timer for 5 minutes')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg>
+              <span>5m Timer</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('empty recycle bin')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              <span>Clean Trash</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('what is my ip')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <span>Network IP</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('weather')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+              <span>Weather</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('calculate 25 * 4')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="12" x2="8.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="16" y1="12" x2="16.01" y2="12"/></svg>
+              <span>Calculator</span>
+            </button>
+            <button class="control-btn" onclick="sendCommand('help')">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Commands</span>
+            </button>
           </div>
         </div>
 
-        <!-- Speed Dial Bookmarks -->
+        <!-- Web Shortcuts -->
         <div class="dashboard-section">
-          <h3>🌐 Speed Dial</h3>
+          <h3>Quick Links</h3>
           <div class="speed-dial-grid">
             <div class="speed-card" onclick="sendCommand('open youtube')">
-              <div class="speed-icon">📺</div>
+              <div class="speed-icon">YT</div>
               <span class="speed-title">YouTube</span>
             </div>
             <div class="speed-card" onclick="sendCommand('open github')">
-              <div class="speed-icon">🐙</div>
+              <div class="speed-icon">GH</div>
               <span class="speed-title">GitHub</span>
             </div>
             <div class="speed-card" onclick="sendCommand('open google')">
-              <div class="speed-icon">🔍</div>
+              <div class="speed-icon">GG</div>
               <span class="speed-title">Google</span>
             </div>
             <div class="speed-card" onclick="sendCommand('open chatgpt')">
-              <div class="speed-icon">💬</div>
+              <div class="speed-icon">AI</div>
               <span class="speed-title">ChatGPT</span>
             </div>
             <div class="speed-card" onclick="sendCommand('open claude')">
-              <div class="speed-icon">✍️</div>
+              <div class="speed-icon">CL</div>
               <span class="speed-title">Claude</span>
             </div>
             <div class="speed-card" onclick="sendCommand('open spotify')">
-              <div class="speed-icon">🎵</div>
+              <div class="speed-icon">SP</div>
               <span class="speed-title">Spotify</span>
             </div>
           </div>
@@ -1816,79 +1774,72 @@
       </div>
     </div>
 
-    <!-- Input -->
+    <!-- Command Composer -->
     <div class="input-bar">
       <div class="input-row">
         <div class="search-engine-selector-container">
           <div class="custom-dropdown">
-            <button class="dropdown-trigger-btn" onclick="toggleSearchDropdown(event)" id="search-trigger-btn" title="Select Search Engine">
-              <span id="selected-engine-icon">🤖</span>
+            <button class="dropdown-trigger-btn" onclick="toggleSearchDropdown(event)" id="search-trigger-btn" title="Select target engine">
+              <span id="selected-engine-icon">Local</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="dropdown-popover" id="search-popover">
               <div class="dropdown-item active" onclick="selectSearchEngine('default', this)">
-                <span class="engine-icon">🤖</span>
-                <span class="engine-name">AI / Local</span>
+                <span>AI / Local</span>
+                <span class="engine-tag">Local</span>
               </div>
               <div class="dropdown-item" onclick="selectSearchEngine('google', this)">
-                <span class="engine-icon">🔍</span>
-                <span class="engine-name">Google Search</span>
+                <span>Google Search</span>
+                <span class="engine-tag">Google</span>
               </div>
               <div class="dropdown-item" onclick="selectSearchEngine('youtube', this)">
-                <span class="engine-icon">📺</span>
-                <span class="engine-name">YouTube Search</span>
+                <span>YouTube Search</span>
+                <span class="engine-tag">YT</span>
               </div>
               <div class="dropdown-item" onclick="selectSearchEngine('bing', this)">
-                <span class="engine-icon">🔎</span>
-                <span class="engine-name">Bing Search</span>
+                <span>Bing Search</span>
+                <span class="engine-tag">Bing</span>
               </div>
               <div class="dropdown-item" onclick="selectSearchEngine('duckduckgo', this)">
-                <span class="engine-icon">🦆</span>
-                <span class="engine-name">DuckDuckGo</span>
+                <span>DuckDuckGo</span>
+                <span class="engine-tag">DDG</span>
               </div>
             </div>
-            <!-- Hidden input to maintain code compatibility with sendMessage -->
             <input type="hidden" id="search-engine-select" value="default" />
           </div>
         </div>
-        <textarea id="user-input" rows="1" placeholder="Ask CIPHER anything…" autocomplete="off"
+
+        <textarea id="user-input" rows="1" placeholder="Enter a command or ask CIPHER…" autocomplete="off"
           spellcheck="false"></textarea>
-        <button id="mic-btn" title="Hold to talk / Click to toggle always-on mic" onclick="toggleVoice()">
+
+        <button id="mic-btn" title="Toggle voice input" onclick="toggleVoice()">
           <span id="mic-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-              <path fill="none" stroke="currentColor" stroke-width="2" d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
             </svg>
           </span>
           <span id="mic-waveform">
             <span></span><span></span><span></span><span></span><span></span>
           </span>
         </button>
-        <button id="send-btn" title="Send" onclick="sendMessage()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
+
+        <button id="send-btn" title="Send command" onclick="sendMessage()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
         </button>
       </div>
       <div id="voice-interim"></div>
       <div class="hints">
-        <span class="hint" onclick="insertHint('open youtube')">🌐 open youtube</span>
-        <span class="hint" onclick="insertHint('launch whatsapp')">🚀 launch whatsapp</span>
-        <span class="hint" onclick="insertHint('open snapchat')">👻 open snapchat</span>
-        <span class="hint" onclick="insertHint('close chrome')">✕ close chrome</span>
-        <span class="hint" onclick="insertHint('weather in ')">🌤 weather</span>
-        <span class="hint" onclick="insertHint('battery')">🔋 battery</span>
-        <span class="hint" onclick="insertHint('set volume to 60')">🔊 volume</span>
-        <span class="hint" onclick="insertHint('open downloads')">📁 downloads</span>
-        <span class="hint" onclick="openNoteModal()">📝 quick note</span>
-        <span class="hint" onclick="insertHint('show notes')">📖 read notes</span>
-        <span class="hint" onclick="insertHint('show clipboard')">📋 clipboard</span>
-        <span class="hint" onclick="insertHint('focus mode on')">🎯 focus on</span>
-        <span class="hint" onclick="insertHint('running apps')">🗂 background apps</span>
-        <span class="hint" onclick="openAskAI()">🤖 ask AI</span>
-        <span class="hint" onclick="insertHint('take a screenshot')">📸 screenshot</span>
-        <span class="hint" onclick="insertHint('system info')">💻 sys info</span>
-        <span class="hint" onclick="insertHint('lock screen')">🔒 lock</span>
-        <span class="hint" onclick="insertHint('cipher sleep')">😴 sleep</span>
+        <span class="hint" onclick="sendCommand('open youtube')">open youtube</span>
+        <span class="hint" onclick="sendCommand('weather')">weather</span>
+        <span class="hint" onclick="sendCommand('system info')">system info</span>
+        <span class="hint" onclick="sendCommand('system uptime')">uptime</span>
+        <span class="hint" onclick="insertHint('set volume to 60')">set volume to 60</span>
+        <span class="hint" onclick="openNoteModal()">quick note</span>
+        <span class="hint" onclick="openAskAI()">ask local AI</span>
+        <span class="hint" onclick="sendCommand('help')">help</span>
       </div>
     </div>
 
@@ -1899,25 +1850,25 @@
   <!-- Note Modal -->
   <div class="modal-overlay" id="note-modal" onclick="_modalBgClick(event,'note-modal')">
     <div class="modal-box">
-      <div class="modal-title">📝 Quick Note</div>
+      <div class="modal-title">Quick Note</div>
       <textarea class="modal-textarea" id="note-modal-text" placeholder="Type your note here…" rows="4"></textarea>
-      <div class="modal-hint">Ctrl+Enter or click SAVE to save the note.</div>
+      <div class="modal-hint">Ctrl+Enter or Save to append to notes.txt</div>
       <div class="modal-row">
-        <button class="modal-submit" id="note-modal-save" onclick="submitNote()">SAVE NOTE</button>
-        <button class="modal-cancel" onclick="closeModal('note-modal')">CANCEL</button>
+        <button class="modal-submit" id="note-modal-save" onclick="submitNote()">Save Note</button>
+        <button class="modal-cancel" onclick="closeModal('note-modal')">Cancel</button>
       </div>
     </div>
   </div>
 
-  <!-- Ask AI Modal -->
+  <!-- Ask Local AI Modal -->
   <div class="modal-overlay" id="ai-modal" onclick="_modalBgClick(event,'ai-modal')">
     <div class="modal-box">
-      <div class="modal-title">🤖 Ask Local AI (On-Device)</div>
+      <div class="modal-title">Ask Local AI (On-Device)</div>
       <input class="modal-input" id="ai-modal-input" placeholder="Ask your local on-device LLM…" />
-      <div class="modal-hint">Runs strictly on loopback Ollama (127.0.0.1:11434) with zero external telemetry.</div>
+      <div class="modal-hint">Runs strictly on loopback Ollama (127.0.0.1:11434) with zero cloud egress.</div>
       <div class="modal-row">
-        <button class="modal-submit" onclick="submitAskAI()">ASK LOCAL AI</button>
-        <button class="modal-cancel" onclick="closeModal('ai-modal')">CANCEL</button>
+        <button class="modal-submit" onclick="submitAskAI()">Ask Local AI</button>
+        <button class="modal-cancel" onclick="closeModal('ai-modal')">Cancel</button>
       </div>
     </div>
   </div>
@@ -1954,6 +1905,7 @@
     const inputEl = document.getElementById("user-input");
     const sendBtn = document.getElementById("send-btn");
     const micBtn = document.getElementById("mic-btn");
+    const homeBtn = document.getElementById("home-btn");
     const statusDot = document.getElementById("status-dot");
     const statusLabel = document.getElementById("status-label");
     const serverHint = document.getElementById("server-hint");
@@ -1962,60 +1914,65 @@
     /* ── State ────────────────────────────────────────────────────── */
     let isRecording = false;
     let keepMicOn = false;
-    let _micRestarting = false;     // guard: prevents double recognition.start() race in Chrome
+    let _micRestarting = false;
     let recognition = null;
     let thinkingEl = null;
     let ttsEnabled = false;
     let _editingKey = null;
-    let _pendingSends = 0;          // counts in-flight fetches (allows sequential voice cmds)
-    let _lastVoiceSent = '';        // dedup: last voice transcript sent
-    let _lastVoiceTime = 0;         // dedup: timestamp of last send
-    const VOICE_DEDUP_MS = 1500;   // ignore same phrase within 1.5 seconds
-    let _micGranted = false;        // true once mic permission has been granted — never ask again
-    let _micStream = null;          // active MediaStream (stopped cleanly on mic off)
-    let _audioCtx = null;           // Web Audio API context for waveform
-    let _analyser = null;           // AnalyserNode
-    let _waveAF = null;             // requestAnimationFrame handle
-    let _silenceTimer = null;       // auto-submit on silence
-    let _interimEl = null;          // voice-interim div
+    let _pendingSends = 0;
+    let _lastVoiceSent = '';
+    let _lastVoiceTime = 0;
+    const VOICE_DEDUP_MS = 1500;
+    let _micGranted = false;
+    let _micStream = null;
+    let _audioCtx = null;
+    let _analyser = null;
+    let _waveAF = null;
+    let _silenceTimer = null;
+    let _interimEl = null;
     let _loopPollTimer = null;
-    const SILENCE_DELAY_MS = 1800;  // auto-submit after 1.8s of silence
-    const MIN_CONFIDENCE = 0.45;    // discard results below this confidence
+    const SILENCE_DELAY_MS = 1800;
+    const MIN_CONFIDENCE = 0.45;
 
     /* ── Auto-resize textarea ─────────────────────────────────────── */
     inputEl.addEventListener("input", () => {
       inputEl.style.height = "auto";
-      inputEl.style.height = Math.min(inputEl.scrollHeight, 100) + "px";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 110) + "px";
+      inputEl.style.overflowY = inputEl.scrollHeight > 110 ? "auto" : "hidden";
     });
     inputEl.addEventListener("keydown", e => {
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
 
-    /* ── Network telemetry badge ──────────────────────────────────── */
-    function updateNetworkBadge(isOnline) {
+    /* ── Honest Engine & Network Telemetry Badge ─────────────────── */
+    function updateEngineBadge(mode, labelText) {
       const netBadge = document.getElementById("network-badge");
       const netText = document.getElementById("net-text");
       const offlineBanner = document.getElementById("offline-banner");
       if (netBadge && netText) {
-        if (isOnline) {
-          netBadge.className = "net-badge online";
-          netText.textContent = "ONLINE";
-          if (offlineBanner) offlineBanner.classList.remove("visible");
-        } else {
-          netBadge.className = "net-badge offline";
-          netText.textContent = "OFFLINE MODE";
-          if (offlineBanner) offlineBanner.classList.add("visible");
-        }
+        netBadge.className = `net-badge ${mode}`;
+        netText.textContent = labelText;
+      }
+      if (offlineBanner) {
+        offlineBanner.classList.toggle("visible", !serverConnected);
+      }
+    }
+
+    function updateNetworkBadge(isOnline) {
+      if (!serverConnected) {
+        updateEngineBadge("offline", isOnline ? "Browser Fallback" : "Offline");
+      } else {
+        updateEngineBadge(isOnline ? "online" : "warn", isOnline ? "Local LLM Ready" : "Engine Only");
       }
     }
 
     window.addEventListener("online", () => {
-      updateNetworkBadge(true);
-      showToast("🌐 Connected to internet! Online voice & AI restored.");
+      checkServer();
+      showToast("Network restored.");
     });
     window.addEventListener("offline", () => {
       updateNetworkBadge(false);
-      showToast("📡 Internet disconnected. CIPHER Offline Desktop Mode active!");
+      showToast("Network disconnected — local desktop mode active.");
     });
 
     /* ── Server health check ──────────────────────────────────────── */
@@ -2044,22 +2001,34 @@
         SERVER = resolved.url;
         setStatus("online");
         const llm = resolved.health.local_llm || {};
-        const netMsg = llm.available
-          ? `On-Device LLM Ready (${llm.active_model || 'ollama'})`
-          : "Desktop Engine Active (Ollama offline)";
-        if (serverHint) serverHint.textContent = `✓ Server connected — ${netMsg} — ${SERVER}`;
-        updateNetworkBadge(llm.available !== false);
+        if (llm.available) {
+          const modelName = (llm.active_model || "ollama").split(":")[0];
+          updateEngineBadge("online", `LLM · ${modelName}`);
+          if (serverHint) serverHint.textContent = `Connected to ${SERVER} · Ollama ready (${llm.active_model || "ollama"})`;
+        } else {
+          updateEngineBadge("warn", "Local Engine");
+          if (serverHint) serverHint.textContent = `Connected to ${SERVER} · OS Engine active (Ollama stopped)`;
+        }
         return true;
       }
       serverConnected = false;
       setStatus("offline");
-      if (serverHint) serverHint.textContent = "⚡ Static Browser Mode — run: python server.py (then open http://localhost:5000/app)";
+      updateEngineBadge("offline", navigator.onLine ? "Browser Fallback" : "Offline");
+      if (serverHint) serverHint.textContent = "Browser Mode — start python server.py for full OS & local LLM control";
       return false;
     }
 
     function setStatus(state) {
       statusDot.className = state === "online" ? "" : state;
-      statusLabel.textContent = (state === "offline" && IS_STATIC_HOST) ? "BROWSER MODE" : state.toUpperCase();
+      if (state === "online") {
+        statusLabel.textContent = "Connected";
+      } else if (state === "thinking") {
+        statusLabel.textContent = "Working";
+      } else if (state === "sleeping") {
+        statusLabel.textContent = "Standby";
+      } else {
+        statusLabel.textContent = IS_STATIC_HOST ? "Browser Mode" : "Offline";
+      }
     }
 
     /* Run initial check & repeat every 15s */
@@ -2106,25 +2075,25 @@
         return { action: "date", reply: `Today is ${new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}.` };
       }
       if (["flip a coin", "coin flip", "flip coin", "toss a coin", "heads or tails"].some(k => t.includes(k))) {
-        return { action: "coin", reply: `🪙 Coin flip: ${Math.random() < 0.5 ? "Heads" : "Tails"}!` };
+        return { action: "coin", reply: `Coin flip: ${Math.random() < 0.5 ? "Heads" : "Tails"}.` };
       }
       if (t.includes("roll") && (t.includes("dice") || t.includes("die") || /\bd\d+\b/.test(t))) {
         const m = t.match(/\bd(\d+)\b|(\d+)\s*side/);
         const sides = Math.max(2, parseInt((m && (m[1] || m[2])) || "6", 10));
-        return { action: "dice", reply: `🎲 You rolled a ${Math.floor(Math.random() * sides) + 1} (d${sides}).` };
+        return { action: "dice", reply: `Rolled ${Math.floor(Math.random() * sides) + 1} (d${sides}).` };
       }
       const randM = t.match(/(?:pick|choose|random|generate)\s+(?:a\s+)?(?:random\s+)?number\s+(?:between\s+)?(\d+)\s+(?:and|to)\s+(\d+)/);
       if (randM) {
         let a = parseInt(randM[1], 10), b = parseInt(randM[2], 10);
         if (a > b) [a, b] = [b, a];
-        return { action: "random_number", reply: `🔢 Random number between ${a} and ${b}: ${Math.floor(Math.random() * (b - a + 1)) + a}.` };
+        return { action: "random_number", reply: `Random number (${a}–${b}): ${Math.floor(Math.random() * (b - a + 1)) + a}.` };
       }
       if (["internet status", "check internet", "am i online", "network status"].some(k => t.includes(k))) {
         return {
           action: "network_status",
           reply: navigator.onLine
-            ? "🌐 Browser reports an active connection."
-            : "📡 Browser is offline. Local math and utilities remain active.",
+            ? "Browser reports an active network connection."
+            : "Browser is offline. Local math and utilities remain active.",
         };
       }
       const ytM = t.match(/(?:youtube\s+search\s+(?:for\s+)?|play\s+)(.+?)(?:\s+on\s+youtube)?$/);
@@ -2155,16 +2124,22 @@
         const ans = safeClientMath(mathM[1]);
         if (ans !== null) return { action: "calculator", reply: `Result: ${mathM[1].trim()} = ${ans}` };
       }
+      if (/^(?:weather|temperature|forecast)/.test(t)) {
+        return {
+          action: "weather_info",
+          reply: "Weather retrieval uses the local Python service.\nStart python server.py in your workspace to check forecasts right here.",
+        };
+      }
       if (["help", "what can you do", "commands"].some(k => t.includes(k))) {
         return {
           action: "help",
-          reply: "✨ CIPHER Browser Mode Active!\n\nWorks here without starting Python:\n• Math: 'calculate 25 * 4'\n• Websites: 'open youtube', 'open github', 'google search for ...'\n• Decisions: 'flip a coin', 'roll a d20', 'pick a number between 1 and 50'\n• Time & Date: 'what time is it', 'today's date'\n\n💡 Run 'python server.py' for local OS controls, hardware telemetry, traps & on-device Ollama.",
+          reply: "Browser Mode commands available now:\n• Math: 'calculate 25 * 4', '(12 + 8) / 5'\n• Web: 'open youtube', 'open github', 'google search for ...'\n• Decisions: 'flip a coin', 'roll a d20', 'pick a number between 1 and 50'\n• Clock: 'what time is it', 'today's date'\n\nStart python server.py to enable OS controls (volume, screenshots, system stats, traps, and Ollama LLM).",
         };
       }
       if (["hello", "hi", "hey", "hey cipher", "who are you"].includes(t)) {
         return {
           action: "greeting",
-          reply: "Hello! CIPHER is running in Browser Mode. Try 'calculate 25 * 4', 'open youtube', or start 'python server.py' for full OS + local LLM control!",
+          reply: "CIPHER Browser Mode active. Try 'calculate 25 * 4', 'open youtube', or run python server.py for full OS + local LLM control.",
         };
       }
       return null;
@@ -2175,7 +2150,6 @@
       const rawText = inputEl.value.trim();
       if (!rawText) return;
 
-      // Check Search Engine selection
       const engine = document.getElementById("search-engine-select").value;
       let text = rawText;
       if (engine !== "default") {
@@ -2190,7 +2164,6 @@
         }
       }
 
-      // Voice dedup: block the SAME phrase within 2 seconds only
       if (fromVoice) {
         const now = Date.now();
         if (text === _lastVoiceSent && (now - _lastVoiceTime) < VOICE_DEDUP_MS) {
@@ -2201,15 +2174,12 @@
         _lastVoiceTime = now;
       }
 
-      // Log command to history
       logCommand(text);
 
       _pendingSends++;
       dismissWelcome();
       appendMessage("user", rawText);
       inputEl.value = ""; inputEl.style.height = "auto";
-
-      // Reset select
       selectSearchEngine('default');
 
       sendBtn.disabled = (_pendingSends > 0);
@@ -2251,7 +2221,7 @@
             removeThinking();
             appendMessage(
               "ai",
-              "⚡ Browser Mode: That command needs the local Python backend.\n\nStart it in your CIPHER folder:\n  python server.py\n\nIt will auto-connect as soon as it is running.",
+              "That command requires the local Python backend.\n\nStart it in your CIPHER folder:\n  python server.py\n\nIt will auto-connect as soon as it is running.",
               "action"
             );
             return;
@@ -2269,26 +2239,22 @@
         }
 
         if (data.action === "clear") {
-          messagesEl.innerHTML = "";
+          clearChatMessagesOnly();
           appendMessage("ai", data.reply || "Chat cleared.");
           return;
         }
 
-        // ── Sleep action: stop mic, show overlay ────────────────────────
         if (data.action === "sleep") {
-          appendMessage("ai", data.reply || "Going to sleep. Mic off. Click the mic icon to wake me up.", "action");
+          appendMessage("ai", data.reply || "Going to standby. Click Resume Listening to wake me up.", "action");
           keepMicOn = false;
           isRecording = false;
           if (recognition) { try { recognition.stop(); } catch (_) { } }
           micBtn.classList.remove("recording");
-          setStatus("offline");
-          statusLabel.textContent = "SLEEPING";
-          // Show sleep overlay — only a mic button click can dismiss it
+          setStatus("sleeping");
           document.getElementById('sleep-overlay').classList.add('active');
           return;
         }
 
-        // ── Open website action: open in a new tab on client ─────────────
         if (data.action === "open_website") {
           appendMessage("ai", data.reply || `Opening ${data.meta?.site_name || 'website'}...`, "action");
           if (data.meta && data.meta.url) {
@@ -2303,7 +2269,7 @@
         if (data.action === "running_apps") {
           const container = document.createElement("div");
           const summary = document.createElement("div");
-          summary.textContent = data.reply || "Running apps";
+          summary.textContent = data.reply || "Running applications";
           container.appendChild(summary);
           if (data.meta && Array.isArray(data.meta.apps) && data.meta.apps.length > 0) {
             const appList = document.createElement("div");
@@ -2343,7 +2309,7 @@
         const fallback = runBrowserFallback(text);
         if (fallback) {
           if (fallback.action === "clear") {
-            messagesEl.innerHTML = "";
+            clearChatMessagesOnly();
             appendMessage("ai", fallback.reply);
           } else if (fallback.action === "open_website") {
             appendMessage("ai", fallback.reply, "action");
@@ -2354,6 +2320,7 @@
           return;
         }
         serverConnected = false;
+        updateEngineBadge("offline", navigator.onLine ? "Browser Fallback" : "Offline");
         const isConn = err.message && (
           err.message.includes("fetch") ||
           err.message.includes("Failed") ||
@@ -2361,24 +2328,49 @@
           err.message.includes("NetworkError")
         );
         const msg = isConn
-          ? "⚠ Can't connect to the local Python server.\n\nFix: make sure server.py is running:\n  python server.py\n\n(Browser-only commands like 'calculate 25*4', 'open youtube', and 'flip a coin' still work offline.)"
+          ? "Can't connect to the local Python server.\n\nStart it with: python server.py\n\n(Math, clock, and web shortcuts still work right here.)"
           : err.message || "Something went wrong on the server. Check the terminal for errors.";
         appendMessage("ai", msg, "error");
       } finally {
         _pendingSends = Math.max(0, _pendingSends - 1);
         sendBtn.disabled = false;
         if (_pendingSends === 0) setStatus(serverConnected ? "online" : "offline");
-        // NOTE: mic restart is handled exclusively by recognition.onend to avoid double-start race
       }
     }
 
-    /* ── Dismiss welcome ──────────────────────────────────────────── */
+    /* ── Welcome / Dashboard visibility ──────────────────────────── */
     function dismissWelcome() {
-      if (welcomeEl) { welcomeEl.remove(); welcomeEl = null; }
+      if (welcomeEl) welcomeEl.style.display = "none";
+      if (homeBtn) homeBtn.classList.remove("active");
     }
 
-    /* ── Append message ───────────────────────────────────────────── */
-    function appendMessage(role, text, style = "", isHTML = false) {
+    function showWelcome() {
+      if (welcomeEl) {
+        welcomeEl.style.display = "flex";
+        messagesEl.scrollTop = 0;
+        if (homeBtn) homeBtn.classList.add("active");
+        if (serverConnected) updateDashboardStats();
+      }
+    }
+
+    function toggleWelcome() {
+      if (!welcomeEl) return;
+      const isHidden = welcomeEl.style.display === "none";
+      if (isHidden) {
+        showWelcome();
+      } else if (messagesEl && messagesEl.children.length > 1) {
+        hideWelcome();
+      }
+    }
+
+    function clearChatMessagesOnly() {
+      Array.from(messagesEl.children).forEach(child => {
+        if (child.id !== "welcome") child.remove();
+      });
+    }
+
+    /* ── Append message (XSS-safe DOM creation) ───────────────────── */
+    function appendMessage(role, text, style = "") {
       const wrap = document.createElement("div");
       wrap.className = `msg ${role}`;
 
@@ -2386,7 +2378,8 @@
       avatar.className = "avatar";
       if (role === "ai") {
         const img = document.createElement("img");
-        img.src = "images/logo.png"; img.alt = "AI";
+        img.src = "images/logo.png";
+        img.alt = "AI";
         avatar.appendChild(img);
       } else {
         avatar.textContent = "YOU";
@@ -2397,11 +2390,7 @@
 
       const bubble = document.createElement("div");
       bubble.className = `bubble${style ? " " + style : ""}`;
-      if (isHTML) {
-        bubble.innerHTML = text;
-      } else {
-        bubble.textContent = text;
-      }
+      bubble.textContent = text;
 
       const time = document.createElement("div");
       time.className = "msg-time";
@@ -2414,29 +2403,37 @@
       messagesEl.appendChild(wrap);
       messagesEl.scrollTop = messagesEl.scrollHeight;
 
-      if (role === "ai" && style !== "error" && ttsEnabled && !isHTML) speakText(text);
+      if (role === "ai" && style !== "error" && ttsEnabled && text) speakText(text);
       return wrap;
     }
 
-    /* ── Thinking indicator ─────────────────────────────────────────── */
+    /* ── Thinking indicator ──────────────────────────────────────── */
     function appendThinking() {
       const wrap = document.createElement("div");
       wrap.className = "msg ai";
-      const av = document.createElement("div"); av.className = "avatar";
-      const img = document.createElement("img"); img.src = "images/logo.png"; av.appendChild(img);
-      const body = document.createElement("div"); body.className = "msg-body";
-      const bub = document.createElement("div"); bub.className = "bubble";
-      bub.innerHTML = '<div class="thinking-dots"><span></span><span></span><span></span></div>';
+      const av = document.createElement("div");
+      av.className = "avatar";
+      const img = document.createElement("img");
+      img.src = "images/logo.png";
+      av.appendChild(img);
+      const body = document.createElement("div");
+      body.className = "msg-body";
+      const bub = document.createElement("div");
+      bub.className = "bubble";
+      const dots = document.createElement("div");
+      dots.className = "thinking-dots";
+      dots.append(document.createElement("span"), document.createElement("span"), document.createElement("span"));
+      bub.appendChild(dots);
       body.appendChild(bub);
-      wrap.appendChild(av); wrap.appendChild(body);
+      wrap.appendChild(av);
+      wrap.appendChild(body);
       messagesEl.appendChild(wrap);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return wrap;
     }
     function removeThinking() { if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; } }
 
-    /* ── Voice recognition ─────────────────────────────────────────────────── */
-
+    /* ── Voice recognition ────────────────────────────────────────── */
     _interimEl = document.getElementById('voice-interim');
 
     function _clearSilenceTimer() {
@@ -2453,7 +2450,6 @@
       }, SILENCE_DELAY_MS);
     }
 
-    /* Live waveform using Web Audio API */
     async function _startWaveform(stream) {
       try {
         if (!_audioCtx) _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -2490,23 +2486,23 @@
     }
 
     function _setInterim(text) {
-      if (_interimEl) _interimEl.textContent = text ? '🎤 ' + text : '';
+      if (_interimEl) _interimEl.textContent = text ? 'Listening: ' + text : '';
     }
 
     function setupSpeech() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) { showToast('Speech Recognition not supported — use Chrome or Edge.'); return null; }
+      if (!SR) { showToast('Speech Recognition unavailable in this browser.'); return null; }
 
       const rec = new SR();
-      rec.lang = 'en-IN';          // Indian English — better accent recognition
-      rec.continuous = true;       // True continuous: catches long commands + pauses
-      rec.interimResults = true;   // Show live transcription feedback
-      rec.maxAlternatives = 3;     // Pick best result
+      rec.lang = 'en-IN';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
 
       rec.onstart = () => {
         isRecording = true;
         micBtn.classList.add('recording');
-        showToast('🎤 Listening…  speak clearly');
+        showToast('Listening…');
         _setInterim('');
       };
 
@@ -2524,6 +2520,7 @@
             }
           }, 250);
         } else if (!keepMicOn) {
+          _releaseMicStream();
           micBtn.classList.remove('recording');
         }
       };
@@ -2547,12 +2544,12 @@
           return;
         }
         keepMicOn = false;
+        _releaseMicStream();
         micBtn.classList.remove('recording');
         if (e.error === 'not-allowed') {
-          showToast('🚫 Mic permission denied. Allow mic in browser settings.');
+          showToast('Microphone permission denied.');
         } else if (e.error === 'network') {
-          showToast('📡 Voice recognition offline — Keyboard input is active & ready for all desktop commands!');
-          updateNetworkBadge(false);
+          showToast('Browser speech API requires network — keyboard input active.');
           if (inputEl) inputEl.focus();
         } else {
           showToast('Mic error: ' + e.error);
@@ -2562,57 +2559,44 @@
       rec.onresult = e => {
         if (!e.results || e.results.length === 0) return;
 
-        // Collect all interim + final chunks
         let interim = '';
         let finalText = '';
         for (let i = e.resultIndex; i < e.results.length; i++) {
           const r = e.results[i];
           if (r.isFinal) {
-            // Pick the highest-confidence alternative
             let best = r[0];
             for (let j = 1; j < r.length; j++) {
               if (r[j].confidence > best.confidence) best = r[j];
             }
-            // Only accept results above confidence threshold
-            if (best.confidence < MIN_CONFIDENCE && best.confidence !== 0) {
-              console.log('[CIPHER] Low confidence result discarded:', best.transcript, best.confidence);
-              continue;
-            }
+            if (best.confidence < MIN_CONFIDENCE && best.confidence !== 0) continue;
             finalText += best.transcript + ' ';
           } else {
             interim += r[0].transcript;
           }
         }
 
-        // Show live interim text in the hint bar
         if (interim) _setInterim(interim);
-
         if (!finalText.trim()) return;
         _setInterim('');
         _clearSilenceTimer();
 
         let t = finalText.trim();
-
-        // Remove wake word if present
         const wake = t.match(/^hey\s+cipher[,.]?\s*/i);
         if (wake) {
           t = t.slice(wake[0].length).trim();
-          if (!t) { showToast("Hey! I'm listening 👂"); return; }
+          if (!t) { showToast("Listening…"); return; }
         }
 
-        // Accumulate final words into the input
         const existing = inputEl.value.trim();
         inputEl.value = existing ? existing + ' ' + t : t;
         inputEl.style.height = 'auto';
-        inputEl.style.height = Math.min(inputEl.scrollHeight, 100) + 'px';
+        inputEl.style.height = Math.min(inputEl.scrollHeight, 110) + 'px';
 
-        // Auto-submit if the command is self-contained (ends with a terminal phrase or natural pause)
         const autoTrigger = /\b(please|now|go|do it|okay|ok|thanks|that's all|submit)\s*$/i.test(t) ||
-          t.length > 8 && !rec.continuous;
+          (t.length > 8 && !rec.continuous);
         if (autoTrigger) {
           sendMessage(true);
         } else {
-          // Set silence timer: if user stops speaking for SILENCE_DELAY_MS, auto-submit
           _startSilenceTimer();
         }
       };
@@ -2620,7 +2604,6 @@
       return rec;
     }
 
-    /* ── Wake from sleep ─────────────────────────────────────────── */
     function wakeFromSleep() {
       document.getElementById('sleep-overlay').classList.remove('active');
       checkServer();
@@ -2631,28 +2614,23 @@
     }
 
     function _startMicWithStream() {
-      if (_micStream && _micStream.active) {
-        _startWaveform(_micStream);
-        try { recognition.start(); } catch (_) { }
-        showToast('👂 Listening — speak now');
-        return;
-      }
       navigator.mediaDevices.getUserMedia({ audio: true })
         .then(stream => {
           _micGranted = true;
+          _releaseMicStream();
           _micStream = stream;
           _startWaveform(stream);
           try { recognition.start(); } catch (_) { }
-          showToast('👂 Listening — speak now');
+          showToast('Listening…');
         })
         .catch(() => {
           keepMicOn = false;
+          _releaseMicStream();
           showToast('Microphone permission denied.');
         });
     }
 
     function toggleVoice() {
-      // If sleeping, clicking mic wakes CIPHER
       const overlay = document.getElementById('sleep-overlay');
       if (overlay.classList.contains('active')) {
         wakeFromSleep();
@@ -2670,52 +2648,64 @@
         _setInterim('');
         micBtn.classList.remove('recording');
         try { recognition.stop(); } catch (_) { }
-        showToast('Mic off');
+        showToast('Microphone off');
       } else {
         keepMicOn = true;
         _startMicWithStream();
       }
     }
 
-    /* ── TTS ─────────────────────────────────────────────────────── */
+    /* ── TTS ──────────────────────────────────────────────────────── */
     function toggleTTS() {
       ttsEnabled = !ttsEnabled;
       document.getElementById("tts-btn").classList.toggle("active", ttsEnabled);
-      window.speechSynthesis.cancel();
-      showToast(ttsEnabled ? "Voice replies ON 🔊" : "Voice replies OFF");
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      showToast(ttsEnabled ? "Voice replies enabled" : "Voice replies disabled");
     }
+
     function speakText(text) {
       if (!ttsEnabled || !window.speechSynthesis) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US"; u.rate = 1.05; u.pitch = 1;
+      u.lang = "en-US";
+      u.rate = 1.05;
+      u.pitch = 1;
       const voices = window.speechSynthesis.getVoices();
-      const v = voices.find(v => v.lang.startsWith("en") && v.name.includes("Google")) || voices.find(v => v.lang.startsWith("en"));
+      const v = voices.find(v => v.lang.startsWith("en")) || null;
       if (v) u.voice = v;
       window.speechSynthesis.speak(u);
     }
 
-    /* ── Helpers ─────────────────────────────────────────────────── */
+    /* ── Helpers ──────────────────────────────────────────────────── */
     function sendCommand(text) {
       inputEl.value = text;
       sendMessage();
     }
-    function insertHint(text) { inputEl.value = text; inputEl.focus(); if (text.endsWith(" ")) inputEl.selectionStart = inputEl.selectionEnd = text.length; }
+
+    function insertHint(text) {
+      inputEl.value = text;
+      inputEl.focus();
+      inputEl.selectionStart = inputEl.selectionEnd = text.length;
+    }
 
     async function clearChat() {
-      messagesEl.innerHTML = "";
-      try { await fetch(SERVER + "/reset", { method: "POST" }); } catch { }
+      clearChatMessagesOnly();
+      showWelcome();
+      try {
+        if (serverConnected) await fetch(SERVER + "/reset", { method: "POST" });
+      } catch { }
       showToast("Conversation cleared");
     }
 
-    function showToast(msg, dur = 2800) {
+    function showToast(msg, dur = 2600) {
       const el = document.getElementById("toast");
-      el.textContent = msg; el.classList.add("show");
+      el.textContent = msg;
+      el.classList.add("show");
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove("show"), dur);
     }
 
-    /* ── Trap Manager ────────────────────────────────────────────── */
+    /* ── Control Center Drawer ────────────────────────────────────── */
     function toggleTrapPanel() {
       const panel = document.getElementById("trap-panel");
       const btn = document.getElementById("trap-btn");
@@ -2723,19 +2713,15 @@
       btn.classList.toggle("active", panel.classList.contains("open"));
       if (panel.classList.contains("open")) {
         const activeTab = document.querySelector(".panel-tab.active");
-        if (activeTab) {
-          const tabId = activeTab.id.replace("tab-", "");
-          switchPanelTab(tabId);
-        } else {
-          switchPanelTab("traps");
-        }
+        const tabId = activeTab ? activeTab.id.replace("tab-", "") : "traps";
+        switchPanelTab(tabId);
       }
     }
 
     function _emptyNote(text, colorVar = "var(--muted)") {
       const div = document.createElement("div");
       div.style.color = colorVar;
-      div.style.fontSize = ".75rem";
+      div.style.fontSize = ".78rem";
       div.style.fontFamily = "var(--font-mono)";
       div.style.padding = "4px 0";
       div.textContent = text;
@@ -2744,6 +2730,10 @@
 
     async function loadTraps() {
       const list = document.getElementById("trap-list");
+      if (!serverConnected) {
+        list.replaceChildren(_emptyNote("Start python server.py to manage local traps."));
+        return;
+      }
       try {
         const res = await fetch(SERVER + "/traps");
         if (!res.ok) throw new Error("failed");
@@ -2758,7 +2748,7 @@
       const keys = Object.keys(traps);
       list.replaceChildren();
       if (!keys.length) {
-        list.appendChild(_emptyNote("No traps yet. Create one below."));
+        list.appendChild(_emptyNote("No traps configured yet."));
         return;
       }
       keys.forEach(key => {
@@ -2799,10 +2789,10 @@
           return b;
         };
         actions.append(
-          mkBtn("trap-run-btn", "▶ RUN", () => runTrap(key)),
-          mkBtn("trap-edit-btn", "✏ EDIT", () => editTrap(key, (t.apps || []).join(","), (t.sites || []).join(","), t.name || key)),
-          mkBtn("trap-close-trap-btn", "■ CLOSE", () => closeTrapCmd(key)),
-          mkBtn("trap-del-btn", "DEL", () => deleteTrap(key)),
+          mkBtn("trap-run-btn", "Run", () => runTrap(key)),
+          mkBtn("trap-edit-btn", "Edit", () => editTrap(key, (t.apps || []).join(","), (t.sites || []).join(","), t.name || key)),
+          mkBtn("trap-close-trap-btn", "Close", () => closeTrapCmd(key)),
+          mkBtn("trap-del-btn", "Delete", () => deleteTrap(key)),
         );
 
         card.append(top, tags, actions);
@@ -2814,15 +2804,15 @@
       const name = document.getElementById("trap-new-name").value.trim();
       const apps = document.getElementById("trap-new-apps").value.split(",").map(s => s.trim()).filter(Boolean);
       const sites = document.getElementById("trap-new-sites").value.split(",").map(s => s.trim()).filter(Boolean);
-      if (!name) { showToast("Enter a trap name!"); return; }
+      if (!name) { showToast("Enter a trap name"); return; }
       try {
         const res = await fetch(SERVER + "/traps", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ name, apps, sites }),
         });
-        if (res.ok) { resetTrapForm(); showToast(`Trap '${name}' saved! ✓`); loadTraps(); }
-        else { showToast("Could not save trap (server error)."); }
+        if (res.ok) { resetTrapForm(); showToast(`Trap '${name}' saved`); loadTraps(); }
+        else { showToast("Could not save trap"); }
       } catch {
         showToast("Server offline — start python server.py to save traps.");
       }
@@ -2834,11 +2824,11 @@
       document.getElementById("trap-new-apps").value = appsStr;
       document.getElementById("trap-new-sites").value = sitesStr;
       document.getElementById("trap-form-title").textContent = `Editing: ${name}`;
-      document.getElementById("trap-save-btn").textContent = "UPDATE TRAP";
+      document.getElementById("trap-save-btn").textContent = "Update Trap";
       if (!document.getElementById("trap-cancel-btn")) {
         const btn = document.createElement("button");
         btn.id = "trap-cancel-btn"; btn.className = "trap-cancel-btn";
-        btn.textContent = "CANCEL"; btn.onclick = resetTrapForm;
+        btn.textContent = "Cancel"; btn.onclick = resetTrapForm;
         document.getElementById("trap-save-btn").after(btn);
       }
       document.getElementById("trap-form-title").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2849,8 +2839,8 @@
       document.getElementById("trap-new-name").value = "";
       document.getElementById("trap-new-apps").value = "";
       document.getElementById("trap-new-sites").value = "";
-      document.getElementById("trap-form-title").textContent = "+ New Trap";
-      document.getElementById("trap-save-btn").textContent = "SAVE TRAP";
+      document.getElementById("trap-form-title").textContent = "New Trap Routine";
+      document.getElementById("trap-save-btn").textContent = "Save Trap";
       const cb = document.getElementById("trap-cancel-btn");
       if (cb) cb.remove();
     }
@@ -2883,40 +2873,36 @@
       try {
         const res = await fetch(SERVER + `/traps/${encodeURIComponent(key)}`, { method: "DELETE" });
         if (res.ok) {
-          showToast(`Trap '${key}' deleted.`);
+          showToast(`Trap '${key}' deleted`);
           loadTraps();
         } else {
-          showToast("Failed to delete trap.");
+          showToast("Failed to delete trap");
         }
       } catch {
         showToast("Server offline.");
       }
     }
 
-    /* ── Note Modal ────────────────────────────────────────────── */
+    /* ── Note Modal ───────────────────────────────────────────────── */
     function openNoteModal() {
       const modal = document.getElementById('note-modal');
       modal.classList.add('open');
       setTimeout(() => document.getElementById('note-modal-text').focus(), 50);
-      // Ctrl+Enter to save
       document.getElementById('note-modal-text').onkeydown = function (e) {
         if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); submitNote(); }
-        // Prevent plain Enter from closing modal
-        if (e.key === 'Enter' && !e.ctrlKey) { /* allow newline in textarea */ }
       };
     }
 
     async function submitNote() {
       const text = document.getElementById('note-modal-text').value.trim();
-      if (!text) { showToast('Write something first!'); return; }
+      if (!text) { showToast('Write a note first'); return; }
       closeModal('note-modal');
       document.getElementById('note-modal-text').value = '';
-      // Send as a chat command so it appears in the conversation
       inputEl.value = 'note: ' + text;
       await sendMessage();
     }
 
-    /* ── Ask AI Modal ──────────────────────────────────────────── */
+    /* ── Ask Local AI Modal ───────────────────────────────────────── */
     function openAskAI() {
       const modal = document.getElementById('ai-modal');
       modal.classList.add('open');
@@ -2929,48 +2915,49 @@
 
     async function submitAskAI() {
       const q = document.getElementById('ai-modal-input').value.trim();
-      if (!q) { showToast('Enter a question!'); return; }
+      if (!q) { showToast('Enter a question'); return; }
       closeModal('ai-modal');
       document.getElementById('ai-modal-input').value = '';
       inputEl.value = 'answer this ' + q;
       await sendMessage();
     }
 
-    /* ── Generic Modal Helpers ─────────────────────────────────── */
+    /* ── Generic Modal Helpers ────────────────────────────────────── */
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
     }
     function _modalBgClick(e, id) {
-      // Close only if clicking the overlay backdrop, not the modal box itself
       if (e.target === document.getElementById(id)) closeModal(id);
     }
-    // Close modals on Escape key globally
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         ['note-modal', 'ai-modal'].forEach(id => closeModal(id));
       }
     });
 
-    /* ── Dashboard & Stats Polling ────────────────────────────────── */
+    /* ── Dashboard Telemetry Polling ──────────────────────────────── */
     let statsInterval = null;
     function markStatsStaticMode() {
+      const cVal = document.getElementById("stat-cpu-val");
+      const cSub = document.getElementById("stat-cpu-sub");
+      const rVal = document.getElementById("stat-ram-val");
+      const rSub = document.getElementById("stat-ram-sub");
       const bVal = document.getElementById("stat-battery-val");
       const bSub = document.getElementById("stat-battery-sub");
       const dVal = document.getElementById("stat-disk-val");
       const dSub = document.getElementById("stat-disk-sub");
-      const rSub = document.getElementById("stat-ram-sub");
+      if (cVal && (cVal.textContent === "--%" || cVal.textContent === "0%")) cVal.textContent = "N/A";
+      if (cSub && (cSub.textContent === "Checking" || cSub.textContent === "Load")) cSub.textContent = "Browser Mode";
+      if (rVal && (rVal.textContent === "--%" || rVal.textContent === "0%")) rVal.textContent = "N/A";
+      if (rSub && (rSub.textContent === "Checking" || rSub.textContent === "0/0 GB")) rSub.textContent = "Browser Mode";
       if (bVal && bVal.textContent === "--%") bVal.textContent = "N/A";
-      if (bSub && bSub.textContent === "Checking...") bSub.textContent = "Browser Mode";
+      if (bSub && bSub.textContent === "Checking") bSub.textContent = "Browser Mode";
       if (dVal && dVal.textContent === "--%") dVal.textContent = "N/A";
-      if (dSub && dSub.textContent === "Checking...") dSub.textContent = "Browser Mode";
-      if (rSub && rSub.textContent === "0/0 GB") rSub.textContent = "Run server.py";
+      if (dSub && dSub.textContent === "Checking") dSub.textContent = "Browser Mode";
     }
 
     async function updateDashboardStats() {
-      if (!welcomeEl || !document.getElementById("welcome")) {
-        if (statsInterval) { clearInterval(statsInterval); statsInterval = null; }
-        return;
-      }
+      if (!welcomeEl || welcomeEl.style.display === "none") return;
       if (!serverConnected) {
         markStatsStaticMode();
         return;
@@ -2979,50 +2966,35 @@
         const res = await fetch(SERVER + "/sysstats");
         if (!res.ok) throw new Error("Stats fetch failed");
         const data = await res.json();
-        
-        // Circular math: Circumference is 138.2
+
         const CIRCUMFERENCE = 138.2;
 
-        // Update CPU
         const cpuPercent = Math.round(data.cpu || 0);
         document.getElementById("stat-cpu-val").textContent = cpuPercent + "%";
-        const cpuOffset = CIRCUMFERENCE - (cpuPercent / 100) * CIRCUMFERENCE;
-        document.getElementById("stat-cpu-circle").style.strokeDashoffset = cpuOffset;
-        
-        // Update RAM
+        document.getElementById("stat-cpu-sub").textContent = "Active";
+        document.getElementById("stat-cpu-circle").style.strokeDashoffset = CIRCUMFERENCE - (cpuPercent / 100) * CIRCUMFERENCE;
+
         const ramUsed = data.ram_used || 0;
         const ramTotal = data.ram_total || 0;
         const ramPercent = Math.round(data.ram_percent || 0);
         document.getElementById("stat-ram-val").textContent = ramPercent + "%";
         document.getElementById("stat-ram-sub").textContent = `${ramUsed}/${ramTotal} GB`;
-        const ramOffset = CIRCUMFERENCE - (ramPercent / 100) * CIRCUMFERENCE;
-        document.getElementById("stat-ram-circle").style.strokeDashoffset = ramOffset;
-        
-        // Update Battery
+        document.getElementById("stat-ram-circle").style.strokeDashoffset = CIRCUMFERENCE - (ramPercent / 100) * CIRCUMFERENCE;
+
         const battery = data.battery || {};
+        const bCircle = document.getElementById("stat-battery-circle");
         if (battery.present) {
           document.getElementById("stat-battery-val").textContent = battery.percent + "%";
-          const plug = battery.charging ? "Charging" : "Discharging";
-          document.getElementById("stat-battery-sub").textContent = plug;
-          const batteryOffset = CIRCUMFERENCE - (battery.percent / 100) * CIRCUMFERENCE;
-          document.getElementById("stat-battery-circle").style.strokeDashoffset = batteryOffset;
-          
-          const bar = document.getElementById("stat-battery-circle");
-          if (battery.percent < 20) {
-            bar.style.stroke = "var(--danger)";
-          } else if (battery.percent < 50) {
-            bar.style.stroke = "orange";
-          } else {
-            bar.style.stroke = "var(--success)";
-          }
+          document.getElementById("stat-battery-sub").textContent = battery.charging ? "Charging" : "On Battery";
+          bCircle.style.strokeDashoffset = CIRCUMFERENCE - (battery.percent / 100) * CIRCUMFERENCE;
+          bCircle.style.stroke = battery.percent < 20 ? "var(--danger)" : battery.percent < 50 ? "var(--warning)" : "var(--success)";
         } else {
-          document.getElementById("stat-battery-val").textContent = "100%";
-          document.getElementById("stat-battery-sub").textContent = "A/C Power";
-          document.getElementById("stat-battery-circle").style.strokeDashoffset = 0;
-          document.getElementById("stat-battery-circle").style.stroke = "var(--success)";
+          document.getElementById("stat-battery-val").textContent = "AC";
+          document.getElementById("stat-battery-sub").textContent = "External Power";
+          bCircle.style.strokeDashoffset = 0;
+          bCircle.style.stroke = "var(--success)";
         }
 
-        // Update Storage / Disk
         const disk = data.disk || {};
         if (disk.percent !== undefined) {
           const diskPercent = Math.round(disk.percent);
@@ -3032,15 +3004,8 @@
           if (diskEl) diskEl.textContent = diskPercent + "%";
           if (diskSub) diskSub.textContent = `${disk.free_gb || 0}G free`;
           if (diskCircle) {
-            const diskOffset = CIRCUMFERENCE - (diskPercent / 100) * CIRCUMFERENCE;
-            diskCircle.style.strokeDashoffset = diskOffset;
-            if (diskPercent > 90) {
-              diskCircle.style.stroke = "var(--danger)";
-            } else if (diskPercent > 75) {
-              diskCircle.style.stroke = "orange";
-            } else {
-              diskCircle.style.stroke = "#a855f7";
-            }
+            diskCircle.style.strokeDashoffset = CIRCUMFERENCE - (diskPercent / 100) * CIRCUMFERENCE;
+            diskCircle.style.stroke = diskPercent > 90 ? "var(--danger)" : diskPercent > 75 ? "var(--warning)" : "#a1a1aa";
           }
         }
       } catch (err) {
@@ -3052,23 +3017,24 @@
     let isDashboardMuted = false;
     function toggleDashboardMute() {
       const btn = document.getElementById("dashboard-mute-btn");
+      const label = btn ? btn.querySelector("span") : null;
       if (isDashboardMuted) {
         sendCommand("unmute");
-        btn.innerHTML = "🔊 Mute";
+        if (label) label.textContent = "Mute Audio";
         isDashboardMuted = false;
       } else {
         sendCommand("mute");
-        btn.innerHTML = "🔈 Unmute";
+        if (label) label.textContent = "Unmute Audio";
         isDashboardMuted = true;
       }
     }
 
-    /* ── Search Engine Selector Placeholder Helper ───────────────── */
+    /* ── Search Engine Dropdown ───────────────────────────────────── */
     function updateSearchPlaceholder() {
       const engine = document.getElementById("search-engine-select").value;
       const textarea = document.getElementById("user-input");
       if (engine === "default") {
-        textarea.placeholder = "Ask CIPHER anything…";
+        textarea.placeholder = "Enter a command or ask CIPHER…";
       } else if (engine === "google") {
         textarea.placeholder = "Search Google…";
       } else if (engine === "youtube") {
@@ -3080,7 +3046,6 @@
       }
     }
 
-    /* ── Custom Dropdown Logic ──────────────────────────────────── */
     function toggleSearchDropdown(e) {
       e.stopPropagation();
       const popover = document.getElementById("search-popover");
@@ -3090,33 +3055,27 @@
     }
 
     function selectSearchEngine(engine, element) {
-      const hiddenInput = document.getElementById("search-engine-select");
-      hiddenInput.value = engine;
-
+      document.getElementById("search-engine-select").value = engine;
       document.querySelectorAll("#search-popover .dropdown-item").forEach(item => {
         item.classList.remove("active");
       });
       if (element) {
         element.classList.add("active");
       } else {
-        const items = document.querySelectorAll("#search-popover .dropdown-item");
-        items.forEach(item => {
+        document.querySelectorAll("#search-popover .dropdown-item").forEach(item => {
           if (item.getAttribute("onclick").includes(`'${engine}'`)) {
             item.classList.add("active");
           }
         });
       }
-
-      const iconSpan = document.getElementById("selected-engine-icon");
-      const icons = {
-        default: "🤖",
-        google: "🔍",
-        youtube: "📺",
-        bing: "🔎",
-        duckduckgo: "🦆"
+      const labels = {
+        default: "Local",
+        google: "Google",
+        youtube: "YouTube",
+        bing: "Bing",
+        duckduckgo: "DDG",
       };
-      iconSpan.textContent = icons[engine] || "🤖";
-
+      document.getElementById("selected-engine-icon").textContent = labels[engine] || "Local";
       updateSearchPlaceholder();
       closeSearchDropdown();
     }
@@ -3128,14 +3087,11 @@
       if (btn) btn.classList.remove("active");
     }
 
-    document.addEventListener("click", () => {
-      closeSearchDropdown();
-    });
+    document.addEventListener("click", () => closeSearchDropdown());
 
-    /* ── Command History Persistence ────────────────────────────── */
+    /* ── Command History Persistence ──────────────────────────────── */
     function logCommand(text) {
       if (!text) return;
-
       let category = "other";
       const t = text.toLowerCase().trim();
       if (t.includes("search for") || t.includes("google") || t.includes("look up") || t.includes("duckduckgo") || t.includes("bing")) {
@@ -3149,10 +3105,7 @@
       }
 
       let history = [];
-      try {
-        history = JSON.parse(localStorage.getItem("cipher_history") || "[]");
-      } catch (_) { }
-
+      try { history = JSON.parse(localStorage.getItem("cipher_history") || "[]"); } catch (_) { }
       if (history.length > 0 && history[0].text === text) return;
 
       history.unshift({
@@ -3171,9 +3124,7 @@
       if (!list) return;
 
       let history = [];
-      try {
-        history = JSON.parse(localStorage.getItem("cipher_history") || "[]");
-      } catch (_) { }
+      try { history = JSON.parse(localStorage.getItem("cipher_history") || "[]"); } catch (_) { }
 
       list.replaceChildren();
       if (history.length === 0) {
@@ -3210,12 +3161,8 @@
 
     function runHistoryCommand(idx) {
       let history = [];
-      try {
-        history = JSON.parse(localStorage.getItem("cipher_history") || "[]");
-      } catch (_) { }
-      if (history[idx]) {
-        sendCommand(history[idx].text);
-      }
+      try { history = JSON.parse(localStorage.getItem("cipher_history") || "[]"); } catch (_) { }
+      if (history[idx]) sendCommand(history[idx].text);
     }
 
     function clearCommandHistory() {
@@ -3236,6 +3183,14 @@
     async function loadBuilderModels() {
       const sel = document.getElementById("loop-model");
       if (!sel) return;
+      if (!serverConnected) {
+        sel.replaceChildren();
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Server offline (start server.py)";
+        sel.appendChild(opt);
+        return;
+      }
       try {
         const res = await fetch(SERVER + "/api/v1/llm/models");
         const data = await res.json();
@@ -3253,7 +3208,13 @@
           opt.textContent = "Default local model";
           sel.appendChild(opt);
         }
-      } catch {}
+      } catch {
+        sel.replaceChildren();
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Default local model";
+        sel.appendChild(opt);
+      }
     }
 
     function renderLoopJob(job) {
@@ -3293,52 +3254,61 @@
       const model = document.getElementById("loop-model").value || null;
       const max_iterations = Number(document.getElementById("loop-iters").value || 3);
       if (!workspace || !goal) {
-        showToast("Enter workspace path and build goal!");
+        showToast("Enter workspace path and build goal");
         return;
       }
-      const res = await fetch(SERVER + "/api/v1/loops", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          workspace,
-          goal,
-          user_script,
-          verify_commands: verifyRaw ? [verifyRaw] : [],
-          max_iterations,
-          model,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || "Failed to start loop");
+      if (!serverConnected) {
+        showToast("Start python server.py to run Verify Loops.");
         return;
       }
-      const loopId = data.loop.id;
-      renderLoopJob(data.loop);
-      clearInterval(_loopPollTimer);
-      _loopPollTimer = setInterval(async () => {
-        const poll = await fetch(SERVER + `/api/v1/loops/${encodeURIComponent(loopId)}`).then(r => r.json());
-        if (poll.loop) {
-          renderLoopJob(poll.loop);
-          if (!["queued", "running"].includes(poll.loop.status)) {
+      try {
+        const res = await fetch(SERVER + "/api/v1/loops", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspace,
+            goal,
+            user_script,
+            verify_commands: verifyRaw ? [verifyRaw] : [],
+            max_iterations,
+            model,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || "Failed to start loop");
+          return;
+        }
+        const loopId = data.loop.id;
+        renderLoopJob(data.loop);
+        clearInterval(_loopPollTimer);
+        _loopPollTimer = setInterval(async () => {
+          try {
+            const poll = await fetch(SERVER + `/api/v1/loops/${encodeURIComponent(loopId)}`).then(r => r.json());
+            if (poll.loop) {
+              renderLoopJob(poll.loop);
+              if (!["queued", "running"].includes(poll.loop.status)) {
+                clearInterval(_loopPollTimer);
+                _loopPollTimer = null;
+                showToast(`Verify loop ${poll.loop.status.toUpperCase()}`);
+              }
+            }
+          } catch (_) {
             clearInterval(_loopPollTimer);
             _loopPollTimer = null;
-            showToast(`Verify loop ${poll.loop.status.toUpperCase()}`);
           }
-        }
-      }, 2000);
+        }, 2000);
+      } catch {
+        showToast("Server offline — cannot start Verify Loop.");
+      }
     }
 
-    /* ── Tabbed Controller Logic ────────────────────────────────── */
+    /* ── Tabbed Controller Logic ──────────────────────────────────── */
     function switchPanelTab(tabName) {
-      document.querySelectorAll(".panel-tab").forEach(tab => {
-        tab.classList.remove("active");
-      });
+      document.querySelectorAll(".panel-tab").forEach(tab => tab.classList.remove("active"));
       document.getElementById(`tab-${tabName}`).classList.add("active");
 
-      document.querySelectorAll(".tab-content").forEach(content => {
-        content.classList.remove("active");
-      });
+      document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
       document.getElementById(`tab-content-${tabName}`).classList.add("active");
 
       const idx = { traps: 0, builder: 1, history: 2, specs: 3 }[tabName] ?? 0;
@@ -3358,8 +3328,9 @@
     async function loadSystemSpecs() {
       const container = document.getElementById("specs-list");
       if (!container) return;
-      container.replaceChildren(_emptyNote("Loading specs..."));
+      container.replaceChildren(_emptyNote("Loading specifications…"));
       try {
+        if (!serverConnected) throw new Error("offline");
         const res = await fetch(SERVER + "/sysinfo");
         if (!res.ok) throw new Error("Failed to fetch specs");
         const data = await res.json();
@@ -3392,8 +3363,8 @@
           ["Runtime Mode", "Browser Fallback"],
           ["Platform", navigator.platform || "Web"],
           ["CPU Cores (Browser)", String(navigator.hardwareConcurrency || "Unknown")],
-          ["Screen", `${window.screen.width}×${window.screen.height}`],
-          ["Backend Engine", "Run python server.py"],
+          ["Display", `${window.screen.width}×${window.screen.height}`],
+          ["Backend", "Run python server.py"],
         ];
         container.replaceChildren();
         rows.forEach(([label, val]) => {
@@ -3411,7 +3382,6 @@
       }
     }
 
-    // Initialize triggers on page load
     window.addEventListener("load", () => {
       statsInterval = setInterval(() => {
         if (serverConnected) updateDashboardStats();
