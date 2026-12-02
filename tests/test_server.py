@@ -79,6 +79,25 @@ class TestCipherServer(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.content_type, "image/png")
 
+    def test_serve_favicon(self):
+        res = self.client.get("/favicon.ico")
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.content_type, "image/png")
+
+    def test_serve_docs_routes(self):
+        for route in ["/docs/", "/docs/index.html", "/docs/app.html"]:
+            res = self.client.get(route)
+            self.assertEqual(res.status_code, 200, f"Route failed: {route}")
+            self.assertIn(b"CIPHER", res.data)
+        bad = self.client.get("/docs/../server.py")
+        self.assertEqual(bad.status_code, 404)
+
+    def test_root_index_html_exists(self):
+        root_idx = ROOT_DIR / "index.html"
+        self.assertTrue(root_idx.exists(), "Root index.html must exist to prevent directory listing")
+        html = root_idx.read_text(encoding="utf-8")
+        self.assertIn("docs/index.html", html)
+
     def test_sysinfo_endpoint(self):
         res = self.client.get("/sysinfo")
         self.assertEqual(res.status_code, 200)
@@ -394,7 +413,9 @@ class TestCipherCrossPlatform(unittest.TestCase):
             res = switch_to_window("Spotify")
             self.assertEqual(res.get("status"), "ok")
 
-        with patch("server.OS", "Linux"), patch("subprocess.run") as mock_run:
+        with patch("server.OS", "Linux"), \
+             patch("server._shutil.which", side_effect=lambda name: "/usr/bin/wmctrl" if name == "wmctrl" else None), \
+             patch("subprocess.run") as mock_run:
             mock_run.return_value = MagicMock(returncode=0)
             res = switch_to_window("Terminal")
             self.assertEqual(res.get("status"), "ok")

@@ -147,13 +147,14 @@ class TestAutonomousVerifyLoop(unittest.TestCase):
                 }
 
             mgr = LoopManager(data_dir=tmp_path / "data", cmd_exec=fake_exec, llm_fn=fake_llm)
+            py_cmd = f'"{sys.executable}"'
             req = LoopRequest(
                 workspace=str(repo),
                 goal="Build greet() returning READY_V2 and an HTTP server returning LAUNCH_OK.",
                 user_script="Run unittest and verify live HTTP server responds 200 with LAUNCH_OK.",
-                verify_commands=["python3 -m unittest test_app.py"],
+                verify_commands=[f"{py_cmd} -m unittest test_app.py"],
                 launch_probe=LaunchProbeSpec(
-                    start_cmd="python3 app.py",
+                    start_cmd=f"{py_cmd} app.py",
                     probe_url=f"http://127.0.0.1:{port}/",
                     expected_status=200,
                     expected_text="LAUNCH_OK",
