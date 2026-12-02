@@ -98,6 +98,22 @@ class TestCipherServer(unittest.TestCase):
         html = root_idx.read_text(encoding="utf-8")
         self.assertIn("docs/index.html", html)
 
+    def test_minimalist_ui_and_header_status_consistency(self):
+        app_html = (ROOT_DIR / "docs" / "app.html").read_text(encoding="utf-8")
+        landing_html = (ROOT_DIR / "docs" / "index.html").read_text(encoding="utf-8")
+        root_html = (ROOT_DIR / "index.html").read_text(encoding="utf-8")
+
+        for name, doc in [("docs/app.html", app_html), ("docs/index.html", landing_html), ("index.html", root_html)]:
+            self.assertNotIn("bg-glow-orb", doc, f"Glossy orb leftover in {name}")
+            self.assertNotIn("blur-orb", doc, f"Blur orb leftover in {name}")
+            self.assertNotIn("fonts.googleapis.com", doc, f"External font link in {name}")
+
+        self.assertIn('id="network-badge" class="net-badge muted"', app_html)
+        self.assertIn('<span id="net-text">Checking</span>', app_html)
+        self.assertIn('id="home-btn"', app_html)
+        self.assertIn("sendCommand('weather')", app_html)
+        self.assertNotIn("setPrompt('weather in ')", app_html)
+
     def test_sysinfo_endpoint(self):
         res = self.client.get("/sysinfo")
         self.assertEqual(res.status_code, 200)
@@ -278,6 +294,43 @@ class TestCipherIntents(unittest.TestCase):
         self.assertIsNotNone(rn)
         self.assertEqual(rn.get("action"), "random_number")
         self.assertTrue(10 <= rn.get("result") <= 20)
+
+    def test_weather_intent_auto_and_city(self):
+        def fake_wttr_get(url, timeout=5):
+            mock_resp = MagicMock()
+            mock_resp.raise_for_status = MagicMock()
+            is_tokyo = "tokyo" in url.lower()
+            mock_resp.json.return_value = {
+                "current_condition": [{
+                    "weatherDesc": [{"value": "Clear "}],
+                    "temp_C": "22",
+                    "FeelsLikeC": "21",
+                    "humidity": "48",
+                    "windspeedKmph": "9",
+                }],
+                "nearest_area": [{
+                    "areaName": [{"value": "Tokyo" if is_tokyo else "Bengaluru"}]
+                }],
+            }
+            return mock_resp
+
+        with patch("server._requests.get", side_effect=fake_wttr_get) as mock_get:
+            bare_in = route_intent("weather in")
+            self.assertIsNotNone(bare_in)
+            self.assertEqual(bare_in.get("action"), "weather")
+            self.assertEqual(bare_in.get("city"), "Bengaluru")
+            self.assertIn("Weather in Bengaluru: Clear, 22", bare_in.get("reply", ""))
+            self.assertEqual(mock_get.call_args_list[0].args[0], "https://wttr.in/?format=j1")
+
+            bare = route_intent("weather")
+            self.assertIsNotNone(bare)
+            self.assertEqual(bare.get("city"), "Bengaluru")
+            self.assertEqual(mock_get.call_args_list[1].args[0], "https://wttr.in/?format=j1")
+
+            city_res = route_intent("weather in Tokyo")
+            self.assertIsNotNone(city_res)
+            self.assertEqual(city_res.get("city"), "Tokyo")
+            self.assertEqual(mock_get.call_args_list[2].args[0], "https://wttr.in/tokyo?format=j1")
 
 
 class TestCipherOfflineHelpers(unittest.TestCase):
