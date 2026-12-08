@@ -19,28 +19,29 @@
 
     :root {
       color-scheme: dark;
-      --bg: #09090b;
-      --surface: #111114;
-      --surface-2: #18181c;
-      --surface-3: #202026;
-      --border: #27272a;
-      --border-strong: #3f3f46;
-      --text: #fafafa;
-      --text-secondary: #d4d4d8;
-      --muted: #a1a1aa;
-      --placeholder: #71717a;
-      --accent: #fafafa;
-      --accent-ink: #09090b;
-      --accent-soft: #1f1f25;
-      --success: #4ade80;
-      --success-bg: rgba(34, 197, 94, 0.12);
-      --success-border: rgba(34, 197, 94, 0.28);
-      --warning: #fbbf24;
-      --warning-bg: rgba(245, 158, 11, 0.12);
-      --warning-border: rgba(245, 158, 11, 0.28);
-      --danger: #f87171;
-      --danger-bg: rgba(239, 68, 68, 0.12);
-      --danger-border: rgba(239, 68, 68, 0.32);
+      --bg: #121316;
+      --surface: #181a1f;
+      --surface-2: #1f2128;
+      --surface-3: #262932;
+      --border: #2a2d36;
+      --border-strong: #393d49;
+      --text: #d2d5de;
+      --text-secondary: #a8adb9;
+      --muted: #7f8492;
+      --placeholder: #656a78;
+      --accent: #2c303b;
+      --accent-hover: #353a47;
+      --accent-ink: #e4e6ee;
+      --accent-soft: #20232b;
+      --success: #8fa399;
+      --success-bg: #1b1e1e;
+      --success-border: #323936;
+      --warning: #a69c87;
+      --warning-bg: #1d1c19;
+      --warning-border: #38342b;
+      --danger: #b48a8a;
+      --danger-bg: #201a1b;
+      --danger-border: #403032;
       --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
       --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-head: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -249,7 +250,7 @@
 
     .btn-icon.active {
       background: var(--accent);
-      border-color: var(--accent);
+      border-color: var(--border-strong);
       color: var(--accent-ink);
     }
 
@@ -899,12 +900,12 @@
       transition: all 0.15s ease;
       flex-shrink: 0;
       background: var(--accent);
-      border: 1px solid var(--accent);
+      border: 1px solid var(--border-strong);
       color: var(--accent-ink);
     }
 
     #send-btn:hover:not(:disabled) {
-      background: #e4e4e7;
+      background: var(--accent-hover);
     }
 
     #send-btn:disabled {
@@ -970,7 +971,7 @@
     /* ── Toast ───────────────────────────────────────────────────── */
     #toast {
       position: fixed;
-      bottom: 28px;
+      bottom: 98px;
       left: 50%;
       transform: translateX(-50%) translateY(12px);
       background: var(--surface-2);
@@ -1169,13 +1170,13 @@
       font-size: 0.74rem;
       font-weight: 600;
       background: var(--accent);
-      border: none;
+      border: 1px solid var(--border-strong);
       color: var(--accent-ink);
       border-radius: 6px;
       cursor: pointer;
     }
 
-    .trap-run-btn:hover { background: #e4e4e7; }
+    .trap-run-btn:hover { background: var(--accent-hover); }
 
     .trap-edit-btn,
     .trap-close-trap-btn,
@@ -1229,7 +1230,7 @@
     .trap-save-btn {
       padding: 9px 12px;
       background: var(--accent);
-      border: none;
+      border: 1px solid var(--border-strong);
       color: var(--accent-ink);
       font-weight: 600;
       font-size: 0.8rem;
@@ -1237,7 +1238,7 @@
       cursor: pointer;
     }
 
-    .trap-save-btn:hover { background: #e4e4e7; }
+    .trap-save-btn:hover { background: var(--accent-hover); }
 
     .trap-cancel-btn {
       padding: 8px;
@@ -1394,7 +1395,7 @@
       margin-top: 8px;
       padding: 10px 22px;
       background: var(--accent);
-      border: none;
+      border: 1px solid var(--border-strong);
       color: var(--accent-ink);
       border-radius: 8px;
       font-weight: 600;
@@ -1466,12 +1467,34 @@
       flex: 1;
       padding: 9px 14px;
       background: var(--accent);
-      border: none;
+      border: 1px solid var(--border-strong);
       color: var(--accent-ink);
       font-weight: 600;
       font-size: 0.85rem;
       border-radius: 8px;
       cursor: pointer;
+    }
+
+    .modal-submit:hover {
+      background: var(--accent-hover);
+    }
+
+    .bubble-link {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      text-decoration: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .bubble-link:hover {
+      color: var(--accent-ink);
+      background: var(--surface-3);
     }
 
     .modal-cancel {
@@ -1633,7 +1656,7 @@
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
-                <circle class="progress-ring-circle" id="stat-cpu-circle" stroke="#fafafa" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-cpu-circle" stroke="#9aa0ad" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
               <span class="stat-gauge-value" id="stat-cpu-val">--%</span>
             </div>
@@ -1647,7 +1670,7 @@
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
-                <circle class="progress-ring-circle" id="stat-ram-circle" stroke="#d4d4d8" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-ram-circle" stroke="#8a909e" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
               <span class="stat-gauge-value" id="stat-ram-val">--%</span>
             </div>
@@ -1661,7 +1684,7 @@
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
-                <circle class="progress-ring-circle" id="stat-battery-circle" stroke="#4ade80" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-battery-circle" stroke="var(--success)" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
               <span class="stat-gauge-value" id="stat-battery-val">--%</span>
             </div>
@@ -1675,7 +1698,7 @@
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
-                <circle class="progress-ring-circle" id="stat-disk-circle" stroke="#a1a1aa" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-disk-circle" stroke="#7d8290" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
               </svg>
               <span class="stat-gauge-value" id="stat-disk-val">--%</span>
             </div>
@@ -2009,6 +2032,15 @@
           updateEngineBadge("warn", "Local Engine");
           if (serverHint) serverHint.textContent = `Connected to ${SERVER} · OS Engine active (Ollama stopped)`;
         }
+        const wsInput = document.getElementById("loop-workspace");
+        if (wsInput && !wsInput.value.trim()) {
+          fetch(SERVER + "/api/v1/meta").then(r => r.json()).then(m => {
+            if (m && m.workspace_root && !wsInput.value.trim()) {
+              wsInput.placeholder = m.workspace_root;
+              wsInput.value = m.workspace_root;
+            }
+          }).catch(() => {});
+        }
         return true;
       }
       serverConnected = false;
@@ -2048,6 +2080,9 @@
       return null;
     }
 
+    const _pageStartMs = Date.now();
+    let _browserTimer = null;
+
     function runBrowserFallback(rawInput) {
       const t = rawInput.toLowerCase().replace(/[.!?]+$/, "").trim();
       const STATIC_SITES = {
@@ -2073,6 +2108,60 @@
       }
       if (["what date", "what's today", "today's date", "what day"].some(k => t.includes(k))) {
         return { action: "date", reply: `Today is ${new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}.` };
+      }
+      if (["system info", "sysinfo", "my specs", "device info"].some(k => t.includes(k))) {
+        return {
+          action: "sysinfo",
+          reply: `Browser Environment (${navigator.platform || "Web"}) · ${navigator.hardwareConcurrency || "?"} logical cores · ${navigator.language || "en"} · viewport ${window.innerWidth}×${window.innerHeight}.`,
+        };
+      }
+      if (t.includes("uptime")) {
+        const secs = Math.max(1, Math.floor((Date.now() - _pageStartMs) / 1000));
+        return { action: "uptime", reply: `Session active for ${Math.floor(secs / 60)}m ${secs % 60}s (connect python server.py for host OS uptime).` };
+      }
+      if (t.startsWith("note:") || t.startsWith("remember ") || t.startsWith("take a note")) {
+        const content = rawInput.replace(/^(?:note\s*:|remember\s+|take\s+a\s+note\s*:?)/i, "").trim();
+        if (content) {
+          let notes = [];
+          try { notes = JSON.parse(localStorage.getItem("cipher_notes") || "[]"); } catch (_) {}
+          notes.push({ text: content, time: new Date().toLocaleTimeString() });
+          localStorage.setItem("cipher_notes", JSON.stringify(notes));
+          return { action: "note", reply: `Saved note locally (${notes.length} total): "${content}"` };
+        }
+      }
+      if (["show notes", "my notes", "read notes"].some(k => t.includes(k))) {
+        let notes = [];
+        try { notes = JSON.parse(localStorage.getItem("cipher_notes") || "[]"); } catch (_) {}
+        if (!notes.length) return { action: "note", reply: "No saved browser notes yet." };
+        return { action: "note", reply: "Saved Browser Notes:\n" + notes.map((n, i) => `${i + 1}. ${n.text} (${n.time})`).join("\n") };
+      }
+      if (["clear notes", "delete notes"].some(k => t.includes(k))) {
+        localStorage.removeItem("cipher_notes");
+        return { action: "note", reply: "Cleared browser notes." };
+      }
+      const timerM = t.match(/(?:set\s+(?:a\s+)?)?timer\s+(?:for\s+)?(\d+)\s*(seconds|second|secs|sec|s|minutes|minute|mins|min|m|hours|hour|hrs|hr|h)/);
+      if (timerM) {
+        const n = parseInt(timerM[1], 10);
+        const unit = timerM[2].startsWith("h") ? 3600 : timerM[2].startsWith("m") ? 60 : 1;
+        const totalSec = n * unit;
+        if (_browserTimer) clearTimeout(_browserTimer.id);
+        const endsAt = Date.now() + totalSec * 1000;
+        const tid = setTimeout(() => {
+          showToast("Timer finished");
+          appendMessage("ai", "Timer completed.", "action");
+          _browserTimer = null;
+        }, Math.min(totalSec * 1000, 2147483000));
+        _browserTimer = { id: tid, endsAt };
+        return { action: "timer", reply: `Browser timer started for ${n} ${timerM[2]}.` };
+      }
+      if (t.includes("check timer") || t.includes("timer status")) {
+        if (!_browserTimer) return { action: "timer", reply: "No active browser timer." };
+        const rem = Math.max(0, Math.ceil((_browserTimer.endsAt - Date.now()) / 1000));
+        return { action: "timer", reply: `Timer remaining: ${Math.floor(rem / 60)}m ${rem % 60}s.` };
+      }
+      if (t.includes("cancel timer") || t.includes("stop timer")) {
+        if (_browserTimer) { clearTimeout(_browserTimer.id); _browserTimer = null; return { action: "timer", reply: "Timer cancelled." }; }
+        return { action: "timer", reply: "No active browser timer to cancel." };
       }
       if (["flip a coin", "coin flip", "flip coin", "toss a coin", "heads or tails"].some(k => t.includes(k))) {
         return { action: "coin", reply: `Coin flip: ${Math.random() < 0.5 ? "Heads" : "Tails"}.` };
@@ -2133,13 +2222,13 @@
       if (["help", "what can you do", "commands"].some(k => t.includes(k))) {
         return {
           action: "help",
-          reply: "Browser Mode commands available now:\n• Math: 'calculate 25 * 4', '(12 + 8) / 5'\n• Web: 'open youtube', 'open github', 'google search for ...'\n• Decisions: 'flip a coin', 'roll a d20', 'pick a number between 1 and 50'\n• Clock: 'what time is it', 'today's date'\n\nStart python server.py to enable OS controls (volume, screenshots, system stats, traps, and Ollama LLM).",
+          reply: "Browser Mode commands available now:\n• Math: 'calculate 25 * 4', '(12 + 8) / 5'\n• Web: 'open youtube', 'open github', 'google search for ...'\n• Timers & Notes: 'set timer for 5 minutes', 'note: review PR', 'show notes'\n• Decisions: 'flip a coin', 'roll a d20', 'pick a number between 1 and 50'\n• Clock & Specs: 'what time is it', 'today's date', 'system info'\n\nStart python server.py to enable OS controls, Traps, SSE streaming, and local Ollama LLM.",
         };
       }
       if (["hello", "hi", "hey", "hey cipher", "who are you"].includes(t)) {
         return {
           action: "greeting",
-          reply: "CIPHER Browser Mode active. Try 'calculate 25 * 4', 'open youtube', or run python server.py for full OS + local LLM control.",
+          reply: "CIPHER Browser Mode active. Try 'calculate 25 * 4', 'open youtube', 'set timer for 5 minutes', or run python server.py for full OS + local LLM control.",
         };
       }
       return null;
@@ -2256,11 +2345,7 @@
         }
 
         if (data.action === "open_website") {
-          appendMessage("ai", data.reply || `Opening ${data.meta?.site_name || 'website'}...`, "action");
-          if (data.meta && data.meta.url) {
-            window.open(data.meta.url, '_blank');
-          }
-          if (ttsEnabled) speakText(data.reply || `Opening ${data.meta?.site_name || 'website'}`);
+          _renderWebsiteReply(data.reply, data.meta);
           return;
         }
 
@@ -2312,8 +2397,7 @@
             clearChatMessagesOnly();
             appendMessage("ai", fallback.reply);
           } else if (fallback.action === "open_website") {
-            appendMessage("ai", fallback.reply, "action");
-            if (fallback.meta?.url) window.open(fallback.meta.url, "_blank");
+            _renderWebsiteReply(fallback.reply, fallback.meta);
           } else {
             appendMessage("ai", fallback.reply, "action");
           }
@@ -2338,6 +2422,27 @@
       }
     }
 
+    function _renderWebsiteReply(replyText, meta) {
+      const wrap = appendMessage("ai", replyText || `Opening ${meta?.site_name || "website"}...`, "action");
+      if (meta && meta.url) {
+        if (!meta.server_opened) {
+          window.open(meta.url, "_blank", "noopener");
+        }
+        const bub = wrap.querySelector(".bubble");
+        if (bub) {
+          const br = document.createElement("br");
+          const lnk = document.createElement("a");
+          lnk.href = meta.url;
+          lnk.target = "_blank";
+          lnk.rel = "noopener noreferrer";
+          lnk.className = "bubble-link";
+          lnk.textContent = `Open ${meta.site_name || "Link"}`;
+          bub.append(br, lnk);
+        }
+      }
+      return wrap;
+    }
+
     /* ── Welcome / Dashboard visibility ──────────────────────────── */
     function dismissWelcome() {
       if (welcomeEl) welcomeEl.style.display = "none";
@@ -2359,7 +2464,7 @@
       if (isHidden) {
         showWelcome();
       } else if (messagesEl && messagesEl.children.length > 1) {
-        hideWelcome();
+        dismissWelcome();
       }
     }
 
@@ -2728,10 +2833,18 @@
       return div;
     }
 
+    function _getLocalTraps() {
+      try { return JSON.parse(localStorage.getItem("cipher_local_traps") || "{}"); } catch (_) { return {}; }
+    }
+
+    function _saveLocalTraps(map) {
+      localStorage.setItem("cipher_local_traps", JSON.stringify(map));
+    }
+
     async function loadTraps() {
       const list = document.getElementById("trap-list");
       if (!serverConnected) {
-        list.replaceChildren(_emptyNote("Start python server.py to manage local traps."));
+        renderTraps(_getLocalTraps());
         return;
       }
       try {
@@ -2739,7 +2852,7 @@
         if (!res.ok) throw new Error("failed");
         renderTraps(await res.json());
       } catch {
-        list.replaceChildren(_emptyNote("Server offline — start python server.py", "var(--danger)"));
+        renderTraps(_getLocalTraps());
       }
     }
 
@@ -2805,6 +2918,15 @@
       const apps = document.getElementById("trap-new-apps").value.split(",").map(s => s.trim()).filter(Boolean);
       const sites = document.getElementById("trap-new-sites").value.split(",").map(s => s.trim()).filter(Boolean);
       if (!name) { showToast("Enter a trap name"); return; }
+      if (!serverConnected) {
+        const traps = _getLocalTraps();
+        traps[name.toLowerCase()] = { name, apps, sites };
+        _saveLocalTraps(traps);
+        resetTrapForm();
+        showToast(`Trap '${name}' saved in browser`);
+        loadTraps();
+        return;
+      }
       try {
         const res = await fetch(SERVER + "/traps", {
           method: "POST",
@@ -2814,7 +2936,7 @@
         if (res.ok) { resetTrapForm(); showToast(`Trap '${name}' saved`); loadTraps(); }
         else { showToast("Could not save trap"); }
       } catch {
-        showToast("Server offline — start python server.py to save traps.");
+        showToast("Could not reach backend to save trap.");
       }
     }
 
@@ -2847,6 +2969,22 @@
 
     async function runTrap(key) {
       showToast(`Running trap '${key}'…`);
+      if (!serverConnected) {
+        const t = _getLocalTraps()[key.toLowerCase()];
+        if (!t) { showToast("Trap not found"); return; }
+        const opened = [];
+        (t.sites || []).forEach(s => {
+          const url = s.includes(".") ? (s.startsWith("http") ? s : `https://${s}`) : `https://${s}.com`;
+          window.open(url, "_blank", "noopener");
+          opened.push(s);
+        });
+        dismissWelcome();
+        const note = opened.length
+          ? `Browser Mode Trap '${key}' opened sites: ${opened.join(", ")}.`
+          : `Trap '${key}' saved (start python server.py to launch desktop apps).`;
+        appendMessage("ai", note, "action");
+        return;
+      }
       try {
         const res = await fetch(SERVER + `/traps/${encodeURIComponent(key)}/run`, { method: "POST" });
         const data = await res.json();
@@ -2858,6 +2996,10 @@
     }
 
     async function closeTrapCmd(key) {
+      if (!serverConnected) {
+        showToast("Closing desktop apps requires python server.py.");
+        return;
+      }
       showToast(`Closing trap '${key}'…`);
       try {
         const res = await fetch(SERVER + `/traps/${encodeURIComponent(key)}/close`, { method: "POST" });
@@ -2870,6 +3012,14 @@
     }
 
     async function deleteTrap(key) {
+      if (!serverConnected) {
+        const traps = _getLocalTraps();
+        delete traps[key.toLowerCase()];
+        _saveLocalTraps(traps);
+        showToast(`Trap '${key}' deleted`);
+        loadTraps();
+        return;
+      }
       try {
         const res = await fetch(SERVER + `/traps/${encodeURIComponent(key)}`, { method: "DELETE" });
         if (res.ok) {
@@ -3003,9 +3153,9 @@
           const diskCircle = document.getElementById("stat-disk-circle");
           if (diskEl) diskEl.textContent = diskPercent + "%";
           if (diskSub) diskSub.textContent = `${disk.free_gb || 0}G free`;
-          if (diskCircle) {
+            if (diskCircle) {
             diskCircle.style.strokeDashoffset = CIRCUMFERENCE - (diskPercent / 100) * CIRCUMFERENCE;
-            diskCircle.style.stroke = diskPercent > 90 ? "var(--danger)" : diskPercent > 75 ? "var(--warning)" : "#a1a1aa";
+            diskCircle.style.stroke = diskPercent > 90 ? "var(--danger)" : diskPercent > 75 ? "var(--warning)" : "#7d8290";
           }
         }
       } catch (err) {
@@ -3253,14 +3403,18 @@
       const verifyRaw = document.getElementById("loop-verify").value.trim();
       const model = document.getElementById("loop-model").value || null;
       const max_iterations = Number(document.getElementById("loop-iters").value || 3);
+      const box = document.getElementById("loop-status-box");
       if (!workspace || !goal) {
+        if (box) box.replaceChildren(_emptyNote("Enter workspace path and build goal to start a Verify Loop."));
         showToast("Enter workspace path and build goal");
         return;
       }
       if (!serverConnected) {
+        if (box) box.replaceChildren(_emptyNote("Start python server.py to run Verify Loops."));
         showToast("Start python server.py to run Verify Loops.");
         return;
       }
+      if (box) box.replaceChildren(_emptyNote("Starting Verify Loop…"));
       try {
         const res = await fetch(SERVER + "/api/v1/loops", {
           method: "POST",
@@ -3344,6 +3498,7 @@
           ["Python Version", data.python],
           ["System Time", data.time],
           ["System Date", data.date],
+          ["Integration", "Standalone + Stream / Strain SSE"],
         ];
         container.replaceChildren();
         rows.forEach(([label, val]) => {
