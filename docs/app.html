@@ -561,9 +561,78 @@
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .stat-card:hover {
+    .stat-card:hover,
+    .stat-card.active {
       border-color: var(--border-strong);
       background: var(--surface-2);
+    }
+
+    .dashboard-inspector {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      width: 100%;
+    }
+
+    .dashboard-inspector.open {
+      display: flex;
+    }
+
+    .inspector-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .inspector-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .inspector-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .inspector-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-family: var(--font-sans);
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .inspector-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .inspector-body {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .inspector-link-wrap {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .stat-gauge-wrapper {
@@ -1669,7 +1738,7 @@
 
         <!-- Telemetry Grid -->
         <div class="dashboard-stats-grid">
-          <div class="stat-card" id="stat-cpu-card" onclick="sendCommand('what is using my ram')" title="Inspect top processes">
+          <div class="stat-card" id="stat-cpu-card" onclick="inspectDashboardStat('cpu usage', 'CPU Usage', 'stat-cpu-card')" title="Inspect live CPU usage">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1683,7 +1752,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-ram-card" onclick="sendCommand('what is using my ram')" title="Inspect memory usage">
+          <div class="stat-card" id="stat-ram-card" onclick="inspectDashboardStat('what is using my ram', 'Memory Usage', 'stat-ram-card')" title="Inspect memory usage">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1697,7 +1766,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-gpu-card" onclick="sendCommand('gpu usage')" title="Inspect GPU &amp; VRAM usage">
+          <div class="stat-card" id="stat-gpu-card" onclick="inspectDashboardStat('gpu usage', 'GPU &amp; VRAM Usage', 'stat-gpu-card')" title="Inspect GPU &amp; VRAM usage">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1711,7 +1780,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-battery-card" onclick="sendCommand('battery')" title="Battery health">
+          <div class="stat-card" id="stat-battery-card" onclick="inspectDashboardStat('battery', 'Battery &amp; Power', 'stat-battery-card')" title="Battery health">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1725,7 +1794,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-disk-card" onclick="sendCommand('disk space')" title="Storage usage">
+          <div class="stat-card" id="stat-disk-card" onclick="inspectDashboardStat('disk space', 'Storage Usage', 'stat-disk-card')" title="Storage usage">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1740,19 +1809,32 @@
           </div>
         </div>
 
+        <div class="dashboard-inspector" id="dashboard-inspector" aria-live="polite">
+          <div class="inspector-head">
+            <span class="inspector-title" id="inspector-title">Telemetry Details</span>
+            <div class="inspector-actions">
+              <button type="button" class="inspector-btn" onclick="refreshDashboardInspector()">Refresh</button>
+              <button type="button" class="inspector-btn" onclick="openInspectorInChat()">Open in Chat</button>
+              <button type="button" class="inspector-btn" onclick="closeDashboardInspector()">Close</button>
+            </div>
+          </div>
+          <div class="inspector-body" id="inspector-body"></div>
+          <div class="inspector-link-wrap" id="inspector-link-wrap"></div>
+        </div>
+
         <!-- Quick OS Actions -->
         <div class="dashboard-section">
           <h3>Quick Actions</h3>
           <div class="quick-controls-grid">
-            <button class="control-btn" onclick="sendCommand('take a screenshot')">
+            <button class="control-btn" onclick="sendDashboardCommand('take a screenshot', 'Screenshot')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="12" cy="11" r="3"/></svg>
               <span>Screenshot</span>
             </button>
-            <button class="control-btn" id="dashboard-vol-up-btn" onclick="sendCommand('volume up')">
+            <button class="control-btn" id="dashboard-vol-up-btn" onclick="sendDashboardCommand('volume up', 'Volume Up')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
               <span>Volume Up</span>
             </button>
-            <button class="control-btn" id="dashboard-vol-down-btn" onclick="sendCommand('volume down')">
+            <button class="control-btn" id="dashboard-vol-down-btn" onclick="sendDashboardCommand('volume down', 'Volume Down')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
               <span>Volume Down</span>
             </button>
@@ -1760,51 +1842,51 @@
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
               <span>Mute Audio</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('what is using my ram')">
+            <button class="control-btn" onclick="sendDashboardCommand('what is using my ram', 'Top Memory Processes')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
               <span>Top RAM</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('running apps')">
+            <button class="control-btn" onclick="sendDashboardCommand('running apps', 'Running Apps')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
               <span>Running Apps</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('system info')">
+            <button class="control-btn" onclick="sendDashboardCommand('system info', 'System Specs')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
               <span>System Specs</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('lock screen')">
+            <button class="control-btn" onclick="sendDashboardCommand('lock screen', 'Lock Screen')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               <span>Lock Screen</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('play music')">
+            <button class="control-btn" onclick="sendDashboardCommand('play music', 'Play / Pause')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               <span>Play / Pause</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('next song')">
+            <button class="control-btn" onclick="sendDashboardCommand('next song', 'Next Track')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
               <span>Next Track</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('set a timer for 5 minutes')">
+            <button class="control-btn" onclick="sendDashboardCommand('set a timer for 5 minutes', '5m Timer')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg>
               <span>5m Timer</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('empty recycle bin')">
+            <button class="control-btn" onclick="sendDashboardCommand('empty recycle bin', 'Clean Trash')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
               <span>Clean Trash</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('what is my ip')">
+            <button class="control-btn" onclick="sendDashboardCommand('what is my ip', 'Network IP')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               <span>Network IP</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('weather')">
+            <button class="control-btn" onclick="sendDashboardCommand('weather', 'Weather')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
               <span>Weather</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('calculate 25 * 4')">
+            <button class="control-btn" onclick="sendDashboardCommand('calculate 25 * 4', 'Calculator')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="12" x2="8.01" y2="12"/><line x1="12" y1="12" x2="12.01" y2="12"/><line x1="16" y1="12" x2="16.01" y2="12"/></svg>
               <span>Calculator</span>
             </button>
-            <button class="control-btn" onclick="sendCommand('help')">
+            <button class="control-btn" onclick="sendDashboardCommand('help', 'Available Commands')">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               <span>Commands</span>
             </button>
@@ -1815,27 +1897,27 @@
         <div class="dashboard-section">
           <h3>Quick Links</h3>
           <div class="speed-dial-grid">
-            <div class="speed-card" onclick="sendCommand('open youtube')">
+            <div class="speed-card" onclick="sendDashboardCommand('open youtube', 'YouTube')">
               <div class="speed-icon">YT</div>
               <span class="speed-title">YouTube</span>
             </div>
-            <div class="speed-card" onclick="sendCommand('open github')">
+            <div class="speed-card" onclick="sendDashboardCommand('open github', 'GitHub')">
               <div class="speed-icon">GH</div>
               <span class="speed-title">GitHub</span>
             </div>
-            <div class="speed-card" onclick="sendCommand('open google')">
+            <div class="speed-card" onclick="sendDashboardCommand('open google', 'Google')">
               <div class="speed-icon">GG</div>
               <span class="speed-title">Google</span>
             </div>
-            <div class="speed-card" onclick="sendCommand('open chatgpt')">
+            <div class="speed-card" onclick="sendDashboardCommand('open chatgpt', 'ChatGPT')">
               <div class="speed-icon">AI</div>
               <span class="speed-title">ChatGPT</span>
             </div>
-            <div class="speed-card" onclick="sendCommand('open claude')">
+            <div class="speed-card" onclick="sendDashboardCommand('open claude', 'Claude')">
               <div class="speed-icon">CL</div>
               <span class="speed-title">Claude</span>
             </div>
-            <div class="speed-card" onclick="sendCommand('open spotify')">
+            <div class="speed-card" onclick="sendDashboardCommand('open spotify', 'Spotify')">
               <div class="speed-icon">SP</div>
               <span class="speed-title">Spotify</span>
             </div>
@@ -3333,16 +3415,123 @@
     }
 
     let isDashboardMuted = false;
-    function toggleDashboardMute() {
+    let _lastInspectorState = { command: "", label: "", cardId: null, reply: "", meta: null };
+
+    function _setActiveStatCard(cardId) {
+      ["stat-cpu-card", "stat-ram-card", "stat-gpu-card", "stat-battery-card", "stat-disk-card"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("active", id === cardId);
+      });
+    }
+
+    function closeDashboardInspector() {
+      const box = document.getElementById("dashboard-inspector");
+      if (box) box.classList.remove("open");
+      _setActiveStatCard(null);
+    }
+
+    function openInspectorInChat() {
+      if (!_lastInspectorState.reply) return;
+      dismissWelcome();
+      if (_lastInspectorState.command) appendMessage("user", _lastInspectorState.command);
+      if (_lastInspectorState.meta && _lastInspectorState.meta.url) {
+        _renderWebsiteReply(_lastInspectorState.reply, _lastInspectorState.meta);
+      } else {
+        appendMessage("ai", _lastInspectorState.reply, "action");
+      }
+    }
+
+    function refreshDashboardInspector() {
+      if (_lastInspectorState.command) {
+        sendDashboardCommand(
+          _lastInspectorState.command,
+          _lastInspectorState.label || "Telemetry Details",
+          _lastInspectorState.cardId
+        );
+      } else {
+        updateDashboardStats();
+      }
+    }
+
+    function inspectDashboardStat(command, label, cardId) {
+      return sendDashboardCommand(command, label, cardId);
+    }
+
+    async function sendDashboardCommand(command, label, cardId = null) {
+      const box = document.getElementById("dashboard-inspector");
+      const titleEl = document.getElementById("inspector-title");
+      const bodyEl = document.getElementById("inspector-body");
+      const linkWrap = document.getElementById("inspector-link-wrap");
+      if (!box || !titleEl || !bodyEl || !linkWrap) {
+        return sendCommand(command);
+      }
+
+      _setActiveStatCard(cardId);
+      _lastInspectorState = { command, label, cardId, reply: "", meta: null };
+      titleEl.textContent = label || command;
+      bodyEl.textContent = "Checking…";
+      linkWrap.replaceChildren();
+      box.classList.add("open");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
       if (!serverConnected) {
-        sendCommand("mute");
+        const match = await resolveBackendServer();
+        if (match) {
+          serverConnected = true;
+          SERVER = match.url;
+        }
+      }
+
+      let data = null;
+      if (serverConnected) {
+        try {
+          const res = await fetch(SERVER + "/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: command }),
+          });
+          data = await res.json();
+        } catch (_) {}
+      }
+      if (!data) {
+        data = runBrowserFallback(command);
+      }
+
+      if (!data) {
+        bodyEl.textContent = "This telemetry/action requires the local Python backend.\nStart it with: python server.py";
         return;
       }
-      if (isDashboardMuted) {
-        sendCommand("unmute");
-      } else {
-        sendCommand("mute");
+
+      const replyText = data.reply || "Done.";
+      _lastInspectorState.reply = replyText;
+      _lastInspectorState.meta = data.meta || null;
+      bodyEl.textContent = replyText;
+
+      if (data.meta && data.meta.url) {
+        if (!data.meta.server_opened) {
+          window.open(data.meta.url, "_blank", "noopener");
+        }
+        const lnk = document.createElement("a");
+        lnk.href = data.meta.url;
+        lnk.target = "_blank";
+        lnk.rel = "noopener noreferrer";
+        lnk.className = "bubble-link";
+        lnk.textContent = `Open ${data.meta.site_name || "Link"}`;
+        linkWrap.appendChild(lnk);
       }
+
+      if (cardId || /cpu|ram|memory|gpu|battery|disk|storage|volume|mute/i.test(command)) {
+        updateDashboardStats();
+      }
+      if (/volume|mute/i.test(command)) {
+        showToast(replyText);
+      }
+    }
+
+    function toggleDashboardMute() {
+      const cmd = isDashboardMuted ? "unmute" : "mute";
+      isDashboardMuted = !isDashboardMuted;
+      return sendDashboardCommand(cmd, "Audio Control");
     }
 
     /* ── Search Engine Dropdown ───────────────────────────────────── */

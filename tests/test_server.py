@@ -115,6 +115,10 @@ class TestCipherServer(unittest.TestCase):
         self.assertNotIn("setPrompt('weather in ')", app_html)
         self.assertIn("dismissWelcome()", app_html)
         self.assertNotIn("hideWelcome()", app_html)
+        self.assertIn('id="dashboard-inspector"', app_html)
+        self.assertIn("inspectDashboardStat('cpu usage'", app_html)
+        self.assertIn("inspectDashboardStat('gpu usage'", app_html)
+        self.assertNotIn("stat-cpu-card\" onclick=\"sendCommand(", app_html)
         self.assertIn("--bg: #121316", app_html)
         self.assertNotIn("#4ade80", app_html)
 
