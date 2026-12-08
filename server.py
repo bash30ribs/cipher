@@ -156,10 +156,10 @@ _CORS_ORIGINS = [
     r"http://localhost(:\d+)?",
     r"https://127\.0\.0\.1(:\d+)?",
     r"https://localhost(:\d+)?",
+    r"https://bash30ribs\.github\.io",
     *_EXTRA_ORIGINS,
 ]
 app = Flask(__name__, static_folder='docs', static_url_path='')
-CORS(app, resources={r"/*": {"origins": _CORS_ORIGINS}})
 
 
 @app.after_request
@@ -168,6 +168,9 @@ def _add_local_pna_header(resp):
     if request.headers.get("Access-Control-Request-Private-Network") == "true" and resp.headers.get("Access-Control-Allow-Origin"):
         resp.headers["Access-Control-Allow-Private-Network"] = "true"
     return resp
+
+
+CORS(app, resources={r"/*": {"origins": _CORS_ORIGINS, "allow_private_network": True}})
 
 # ── Chat history (in-memory, local-only) ─────────────────────────────────────
 chat_history = []
@@ -1877,7 +1880,7 @@ def get_top_cpu_processes(n: int = 6) -> dict:
                 continue
 
         time.sleep(0.2)
-        total_cpu = _read_cpu_percent(force_refresh=True)
+        total_cpu = _read_cpu_percent()
 
         agg = {}
         for p in sampled:
@@ -1935,6 +1938,27 @@ def get_gpu_detailed_usage() -> dict:
     gpu_procs = []
     nvidia_bin = _shutil.which("nvidia-smi")
     if nvidia_bin:
+        pmon_stats = {}
+        try:
+            pmon_out = subprocess.check_output(
+                [nvidia_bin, "pmon", "-c", "1"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=1.5,
+            )
+            for pline in pmon_out.splitlines():
+                pline = pline.strip()
+                if not pline or pline.startswith("#"):
+                    continue
+                cols = pline.split()
+                if len(cols) >= 6 and cols[1].isdigit():
+                    pmon_stats[int(cols[1])] = {
+                        "type": cols[2],
+                        "sm": cols[3],
+                        "mem": cols[4],
+                    }
+        except Exception:
+            pass
         try:
             out = subprocess.check_output(
                 [nvidia_bin, "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
@@ -1953,13 +1977,15 @@ def get_gpu_detailed_usage() -> dict:
                     pname = Path(cols[1]).name or cols[1]
                     vram = cols[2] if len(cols) > 2 else ""
                     vram_str = f"{vram} MiB VRAM" if vram.isdigit() else "Graphics/WDDM GPU context"
+                    pm = pmon_stats.get(pid, {})
+                    sm_str = f" · SM {pm['sm']}%" if pm.get("sm") not in (None, "-", "") else ""
                     rss_str = ""
                     if _psutil:
                         try:
                             rss_str = f" · {_fmt_bytes(_psutil.Process(pid).memory_info().rss)} host RAM"
                         except Exception:
                             pass
-                    gpu_procs.append({"pid": pid, "name": pname, "vram": vram_str, "detail": f"{pname} (PID {pid}) — {vram_str}{rss_str}"})
+                    gpu_procs.append({"pid": pid, "name": pname, "vram": vram_str, "detail": f"{pname} (PID {pid}) — {vram_str}{sm_str}{rss_str}"})
         except Exception:
             pass
 
@@ -2549,6 +2575,7 @@ _NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate, max-
 
 
 @app.route("/app")
+@app.route("/app.html")
 def serve_app():
     """Serve the app interface at http://127.0.0.1:5000/app."""
     html = (Path(__file__).parent / "docs" / "app.html").read_bytes()

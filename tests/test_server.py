@@ -751,6 +751,17 @@ class TestVaultAndProviders(unittest.TestCase):
         self.assertEqual(app_res.status_code, 200)
         self.assertIn("no-store", app_res.headers.get("Cache-Control", ""))
 
+        pna_res = srv.app.test_client().options(
+            "/health",
+            headers={
+                "Origin": "https://bash30ribs.github.io",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Private-Network": "true",
+            },
+        )
+        self.assertEqual(pna_res.headers.get("Access-Control-Allow-Origin"), "https://bash30ribs.github.io")
+        self.assertEqual(pna_res.headers.get("Access-Control-Allow-Private-Network"), "true")
+
         cpu_res = route_intent("cpu usage")
         self.assertEqual(cpu_res.get("action"), "top_cpu_processes")
         self.assertIn("Top CPU-Consuming Apps", cpu_res.get("reply", ""))

@@ -1643,7 +1643,7 @@
     <!-- Context Notice Banner -->
     <div id="offline-banner" class="offline-banner">
       <span class="offline-banner-text" id="offline-banner-text">
-        Browser Mode — math, time, and web shortcuts run locally. Start <code>python server.py</code> for OS controls &amp; on-device Ollama LLM.
+        Browser Mode — math, time, and web shortcuts run locally. Start <code>python server.py</code> or <a href="http://localhost:5000/app" style="color:inherit;text-decoration:underline;">open Local Console (localhost:5000)</a> for live CPU/GPU/RAM &amp; OS controls.
       </span>
     </div>
 
@@ -2133,7 +2133,9 @@
       if (!IS_STATIC_HOST && window.location.protocol.startsWith("http")) {
         candidates.push(window.location.origin);
       }
-      ["http://127.0.0.1:5000", "http://localhost:5000", "https://localhost:5000"].forEach(c => {
+      const loopbacks = ["http://127.0.0.1:5000", "http://localhost:5000"];
+      if (window.location.protocol === "https:") loopbacks.push("https://localhost:5000");
+      loopbacks.forEach(c => {
         if (!candidates.includes(c)) candidates.push(c);
       });
       const results = await Promise.all(candidates.map(c => probeHealthEndpoint(c)));
@@ -2196,9 +2198,14 @@
       }
     }
 
-    /* Run initial check & repeat every 15s */
+    /* Run initial check & live dashboard refresh */
     checkServer().then(ok => { if (ok) updateDashboardStats(); else markStatsStaticMode(); });
     setInterval(checkServer, 15000);
+    setInterval(() => {
+      if (serverConnected && welcomeEl && welcomeEl.style.display !== "none") {
+        updateDashboardStats();
+      }
+    }, 3000);
 
     /* ── Safe Client-Side Browser Fallback (Static / Live Server Mode) ── */
     function safeClientMath(expr) {
@@ -3505,7 +3512,14 @@
       }
 
       if (!data) {
-        bodyEl.textContent = "This telemetry/action requires the local Python backend.\nStart it with: python server.py";
+        bodyEl.textContent = "This telemetry/action requires the local Python backend.\nStart it with: python server.py\n(If running on GitHub Pages in Brave/HTTPS mode, allow localhost access or open http://localhost:5000/app.)";
+        if (window.location.protocol === "https:") {
+          const localLink = document.createElement("a");
+          localLink.href = "http://localhost:5000/app";
+          localLink.className = "bubble-link";
+          localLink.textContent = "Open Local Console (localhost:5000/app)";
+          linkWrap.appendChild(localLink);
+        }
         return;
       }
 
