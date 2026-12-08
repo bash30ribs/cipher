@@ -105,14 +105,15 @@ class CipherStreamClient:
             return resp.json()
 
         import server
-        from cipher_llm import LocalPrivacyError, chat_completion
+        from cipher_llm import LocalPrivacyError
+        from cipher_providers import provider_chat_completion
 
-        bypass = _BYPASS_RE.match(text)
-        prompt_text = bypass.group(1).strip() if bypass else text
-        if not bypass:
+        bypassed, prompt_text, chosen_provider = server._extract_ai_bypass(text)
+        if not bypassed:
             local = server.route_intent(prompt_text)
             if local:
                 reply = local.get("reply") or server._build_local_reply(local)
+                server._get_vault().record(prompt=text, reply=reply, provider="local_os", action=local.get("action") or "local_os")
                 return {"reply": reply, "action": local.get("action"), "meta": local}
             trap_match = re.match(r"^(?:run\s+|activate\s+|launch\s+)?trap\s+(\S+)$", prompt_text.lower())
             if trap_match:
@@ -123,22 +124,24 @@ class CipherStreamClient:
                 return {"reply": f"Trap '{trap_match.group(1)}' not found.", "action": "trap_run"}
 
         try:
-            llm_res = chat_completion(
+            llm_res = provider_chat_completion(
                 [{"role": "user", "content": prompt_text}],
+                provider=chosen_provider,
                 model=model,
                 system_prompt=server._build_llm_system_prompt(),
-                purpose="chat",
             )
             return {
-                "reply": llm_res["content"],
-                "action": "local_llm",
-                "model": llm_res["model"],
-                "local_only": True,
+                "reply": llm_res.get("content", ""),
+                "action": "local_llm" if llm_res.get("local_only", True) else "ai_provider",
+                "provider": llm_res.get("provider"),
+                "model": llm_res.get("model"),
+                "cached": bool(llm_res.get("cached", False)),
+                "local_only": bool(llm_res.get("local_only", True)),
             }
         except LocalPrivacyError as exc:
             return {"error": str(exc), "reply": f"Blocked by local privacy guard: {exc}"}
         except Exception as exc:
-            return {"reply": f"Local on-device LLM unreachable ({exc}).", "action": "offline_mode", "offline": True}
+            return {"reply": f"AI engine unreachable ({server._redact_secrets(str(exc))}).", "action": "offline_mode", "offline": True}
 
     def stream_ask(self, message: str, model: str | None = None) -> Iterator[dict[str, Any]]:
         """Yield structured streaming events (`meta`, `token`, `done`, `error`)."""

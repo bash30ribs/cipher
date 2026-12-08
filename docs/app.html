@@ -1631,8 +1631,24 @@
           <div id="history-list"></div>
         </div>
 
-        <!-- Specs Tab -->
+        <!-- Specs, Providers & Vault Tab -->
         <div id="tab-content-specs" class="tab-content">
+          <div class="trap-form">
+            <h4>AI Router &amp; Privacy Guard</h4>
+            <select class="trap-input" id="provider-select" onchange="saveProviderConfig()">
+              <option value="auto">Provider: Auto (Fastest)</option>
+              <option value="openai">OpenAI (ChatGPT API)</option>
+              <option value="anthropic">Anthropic (Claude API)</option>
+              <option value="claude_cli">Claude CLI (Official)</option>
+              <option value="ollama">Local Ollama (On-Device)</option>
+            </select>
+            <select class="trap-input" id="privacy-mode-select" onchange="saveProviderConfig()">
+              <option value="hybrid">Mode: Hybrid (Opt-in AI + Redaction)</option>
+              <option value="local_only">Mode: Strict Local-Only</option>
+            </select>
+            <div class="specs-card" id="vault-stats-list">Vault idle — start python server.py to inspect encrypted logs.</div>
+            <button class="btn-clear-history" onclick="clearVaultData()">Clear Encrypted Vault</button>
+          </div>
           <div class="specs-card" id="specs-list"></div>
         </div>
       </div>
@@ -1914,14 +1930,14 @@
     </div>
   </div>
 
-  <!-- Ask Local AI Modal -->
+  <!-- Ask AI Modal -->
   <div class="modal-overlay" id="ai-modal" onclick="_modalBgClick(event,'ai-modal')">
     <div class="modal-box">
-      <div class="modal-title">Ask Local AI (On-Device)</div>
-      <input class="modal-input" id="ai-modal-input" placeholder="Ask your local on-device LLM…" />
-      <div class="modal-hint">Runs strictly on loopback Ollama (127.0.0.1:11434) with zero cloud egress.</div>
+      <div class="modal-title">Ask CIPHER AI</div>
+      <input class="modal-input" id="ai-modal-input" placeholder="Ask GPT, Claude, or Local Ollama directly…" />
+      <div class="modal-hint">Routes via active provider (Local Ollama, Claude CLI, or opt-in OpenAI/Anthropic API) with secret redaction &amp; encrypted vault logging.</div>
       <div class="modal-row">
-        <button class="modal-submit" onclick="submitAskAI()">Ask Local AI</button>
+        <button class="modal-submit" onclick="submitAskAI()">Ask AI</button>
         <button class="modal-cancel" onclick="closeModal('ai-modal')">Cancel</button>
       </div>
     </div>
@@ -2053,13 +2069,19 @@
         SERVER = resolved.url;
         setStatus("online");
         const llm = resolved.health.local_llm || {};
+        const provs = resolved.health.providers || [];
+        const pSettings = resolved.health.provider_settings || {};
+        const activeCloud = provs.find(p => p.available && p.id !== "ollama");
         if (llm.available) {
           const modelName = (llm.active_model || "ollama").split(":")[0];
           updateEngineBadge("online", `LLM · ${modelName}`);
           if (serverHint) serverHint.textContent = `Connected to ${SERVER} · Ollama ready (${llm.active_model || "ollama"})`;
+        } else if (activeCloud) {
+          updateEngineBadge("online", `${activeCloud.id.toUpperCase()} · ${activeCloud.default_model || "ready"}`);
+          if (serverHint) serverHint.textContent = `Connected to ${SERVER} · ${activeCloud.label} (${pSettings.privacy_mode || "hybrid"} · Vault active)`;
         } else {
           updateEngineBadge("warn", "Local Engine");
-          if (serverHint) serverHint.textContent = `Connected to ${SERVER} · OS Engine active (Ollama stopped)`;
+          if (serverHint) serverHint.textContent = `Connected to ${SERVER} · OS Engine & Encrypted Vault active`;
         }
         const wsInput = document.getElementById("loop-workspace");
         if (wsInput && !wsInput.value.trim()) {
@@ -2263,6 +2285,93 @@
       return null;
     }
 
+    async function _sendViaSseOrChat(text) {
+      try {
+        const res = await fetch(SERVER + "/api/v1/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const ctype = (res.headers.get("content-type") || "").toLowerCase();
+        if (!res.ok || !ctype.includes("text/event-stream") || !res.body) {
+          return null;
+        }
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buffer = "";
+        let curEvent = "message";
+        let liveWrap = null;
+        let liveBub = null;
+        let acc = "";
+        let metaObj = {};
+        let doneObj = null;
+
+        const handleBlock = (block) => {
+          let evName = "message";
+          const dataLines = [];
+          block.split("\n").forEach(ln => {
+            if (ln.startsWith("event:")) evName = ln.slice(6).trim();
+            else if (ln.startsWith("data:")) dataLines.push(ln.slice(5).trim());
+          });
+          if (!dataLines.length) return;
+          let payload = {};
+          try { payload = JSON.parse(dataLines.join("\n")); } catch (_) { return; }
+          if (evName === "meta") {
+            metaObj = payload;
+          } else if (evName === "token") {
+            const delta = payload.delta || "";
+            if (!delta) return;
+            acc += delta;
+            if (!liveWrap && !["open_website", "running_apps", "clear", "sleep"].includes(metaObj.action)) {
+              removeThinking();
+              const isAct = metaObj.action && !["local_llm", "ai_provider"].includes(metaObj.action);
+              liveWrap = appendMessage("ai", acc, isAct ? "action" : "");
+              liveBub = liveWrap ? liveWrap.querySelector(".bubble") : null;
+            } else if (liveBub) {
+              liveBub.textContent = acc;
+              messagesEl.scrollTop = messagesEl.scrollHeight;
+            }
+          } else if (evName === "done") {
+            doneObj = payload;
+          } else if (evName === "error") {
+            doneObj = {
+              reply: `AI engine unreachable (${payload.error || "offline"}).\n\nConfigure OPENAI_API_KEY / ANTHROPIC_API_KEY in .env, sign in via claude CLI, or start local Ollama.`,
+              action: "offline_mode",
+              offline: true,
+              error: payload.error,
+            };
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += dec.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+          let sep;
+          while ((sep = buffer.indexOf("\n\n")) !== -1) {
+            const blk = buffer.slice(0, sep);
+            buffer = buffer.slice(sep + 2);
+            handleBlock(blk);
+          }
+        }
+        if (buffer.trim()) handleBlock(buffer.trim());
+
+        if (doneObj) {
+          if (liveBub && doneObj.reply) {
+            liveBub.textContent = doneObj.reply;
+            const timeEl = liveWrap?.querySelector(".msg-time");
+            if (timeEl && (doneObj.provider || doneObj.cached)) {
+              const tags = [doneObj.provider, doneObj.cached ? "cached" : null, doneObj.latency_ms != null ? `${Math.round(doneObj.latency_ms)}ms` : null].filter(Boolean);
+              if (tags.length) timeEl.textContent += " · " + tags.join(" · ");
+            }
+            doneObj._alreadyRendered = true;
+          }
+          return doneObj;
+        }
+      } catch (_) {}
+      return null;
+    }
+
     /* ── Send message ─────────────────────────────────────────────── */
     async function sendMessage(fromVoice = false) {
       const rawText = inputEl.value.trim();
@@ -2315,23 +2424,26 @@
 
         let data;
         if (serverConnected) {
-          const res = await fetch(SERVER + "/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ message: text }),
-          });
+          data = await _sendViaSseOrChat(text);
+          if (!data) {
+            const res = await fetch(SERVER + "/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ message: text }),
+            });
 
-          try {
-            data = await res.json();
-          } catch (_) {}
+            try {
+              data = await res.json();
+            } catch (_) {}
 
-          if (!res.ok) {
-            const errMsg = (data && data.reply) || `Server returned error status ${res.status}`;
-            throw new Error(errMsg);
-          }
+            if (!res.ok) {
+              const errMsg = (data && data.reply) || `Server returned error status ${res.status}`;
+              throw new Error(errMsg);
+            }
 
-          if (!data || typeof data !== "object") {
-            throw new Error("Invalid response from server.");
+            if (!data || typeof data !== "object") {
+              throw new Error("Invalid response from server.");
+            }
           }
         } else {
           data = runBrowserFallback(text);
@@ -2424,7 +2536,9 @@
           if (mLabel) mLabel.textContent = mutedNow ? "Unmute Audio" : "Mute Audio";
         }
 
-        appendMessage("ai", data.reply || "Done.", isAct ? "action" : "");
+        if (!data._alreadyRendered) {
+          appendMessage("ai", data.reply || "Done.", isAct ? "action" : "");
+        }
 
       } catch (err) {
         removeThinking();
@@ -3529,7 +3643,86 @@
       }
     }
 
+    async function loadProviderAndVaultStatus() {
+      const box = document.getElementById("vault-stats-list");
+      const pSel = document.getElementById("provider-select");
+      const mSel = document.getElementById("privacy-mode-select");
+      if (!box) return;
+      if (!serverConnected) {
+        box.replaceChildren(_emptyNote("Start python server.py to manage providers and encrypted vault."));
+        return;
+      }
+      try {
+        const res = await fetch(SERVER + "/api/v1/providers");
+        if (!res.ok) throw new Error("failed");
+        const data = await res.json();
+        const st = data.settings || {};
+        if (pSel && st.preferred_provider) pSel.value = st.preferred_provider;
+        if (mSel && st.privacy_mode) mSel.value = st.privacy_mode;
+        const v = data.vault || {};
+        const activeList = (data.providers || []).filter(p => p.available).map(p => p.id).join(", ") || "none (OS engine active)";
+        const rows = [
+          ["Ready Providers", activeList],
+          ["Vault Cipher", v.cipher || "Fernet AES"],
+          ["Secret Redaction", v.secret_redaction ? "Active" : "Off"],
+          ["Encrypted Records", String(v.total_records ?? 0)],
+          ["Fast Cache Keys", String(v.cache_entries ?? 0)],
+        ];
+        box.replaceChildren();
+        rows.forEach(([label, val]) => {
+          const row = document.createElement("div");
+          row.className = "spec-row";
+          const k = document.createElement("span");
+          k.className = "spec-name";
+          k.textContent = label;
+          const vEl = document.createElement("span");
+          vEl.className = "spec-value";
+          vEl.textContent = val;
+          row.append(k, vEl);
+          box.appendChild(row);
+        });
+      } catch {
+        box.replaceChildren(_emptyNote("Could not load provider & vault status."));
+      }
+    }
+
+    async function saveProviderConfig() {
+      if (!serverConnected) { showToast("Server offline."); return; }
+      const preferred_provider = document.getElementById("provider-select")?.value;
+      const privacy_mode = document.getElementById("privacy-mode-select")?.value;
+      try {
+        const res = await fetch(SERVER + "/api/v1/providers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preferred_provider, privacy_mode }),
+        });
+        if (res.ok) {
+          showToast("AI provider settings saved");
+          checkServer();
+          loadProviderAndVaultStatus();
+        } else {
+          showToast("Failed to save provider settings");
+        }
+      } catch {
+        showToast("Server unreachable");
+      }
+    }
+
+    async function clearVaultData() {
+      if (!serverConnected) { showToast("Server offline."); return; }
+      try {
+        const res = await fetch(SERVER + "/api/v1/vault", { method: "DELETE" });
+        if (res.ok) {
+          showToast("Encrypted vault cleared");
+          loadProviderAndVaultStatus();
+        }
+      } catch {
+        showToast("Could not clear vault");
+      }
+    }
+
     async function loadSystemSpecs() {
+      loadProviderAndVaultStatus();
       const container = document.getElementById("specs-list");
       if (!container) return;
       container.replaceChildren(_emptyNote("Loading specifications…"));

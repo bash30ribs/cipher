@@ -63,6 +63,17 @@ from cipher_loop import (
     LoopRequest,
     WorkspaceGuardError,
 )
+from cipher_providers import (
+    list_providers as _list_ai_providers,
+    load_provider_settings as _load_provider_settings,
+    provider_chat_completion as _provider_chat,
+    save_provider_settings as _save_provider_settings,
+    stream_provider_completion as _provider_stream,
+)
+from cipher_vault import (
+    get_vault as _get_vault,
+    redact_sensitive_text as _redact_secrets,
+)
 
 # ── Offline & Connectivity Helpers ───────────────────────────────────────────
 def check_internet_connection(timeout: float = 1.0) -> bool:
@@ -2243,6 +2254,10 @@ def index():
 def health():
     llm_info = _list_local_models(timeout=0.35)
     active_model = _resolve_local_model("chat", models_info=llm_info)
+    prov_summary = _list_ai_providers(ollama_timeout=0.05)
+    any_provider_ready = bool(
+        llm_info["available"] or any(p.get("available") for p in prov_summary["providers"])
+    )
     return jsonify({
         "status": "ok",
         "app": "CIPHER",
@@ -2257,9 +2272,15 @@ def health():
             "active_model": active_model,
             "model_count": len(llm_info["models"]),
         },
+        "providers": prov_summary["providers"],
+        "provider_settings": prov_summary["settings"],
+        "vault": prov_summary["vault"],
+        "ai_ready": any_provider_ready,
         "privacy": {
             "local_only": True,
             "third_party_cloud": False,
+            "secret_redaction": True,
+            "encrypted_vault": True,
         },
     })
 
@@ -2267,6 +2288,7 @@ def health():
 @app.route("/api/v1/meta", methods=["GET"])
 def api_v1_meta():
     llm_info = _list_local_models(timeout=0.35)
+    prov_summary = _list_ai_providers(ollama_timeout=0.05)
     return jsonify({
         "ok": True,
         "api_version": "1",
@@ -2276,6 +2298,9 @@ def api_v1_meta():
         "workspace_root": str(Path(__file__).resolve().parent),
         "local_llm": llm_info,
         "settings": _load_llm_settings(),
+        "providers": prov_summary["providers"],
+        "provider_settings": prov_summary["settings"],
+        "vault": prov_summary["vault"],
         "capabilities": [
             "jarvis-os",
             "local-ollama",
@@ -2285,8 +2310,15 @@ def api_v1_meta():
             "pipewire",
             "sse-stream",
             "stream-adapter",
+            "multi-provider-relay",
+            "encrypted-vault",
         ],
-        "privacy": {"local_only": True, "third_party_cloud": False},
+        "privacy": {
+            "local_only": True,
+            "third_party_cloud": False,
+            "secret_redaction": True,
+            "encrypted_vault": True,
+        },
     })
 
 
@@ -2482,6 +2514,30 @@ def close_trap_route(trap_name):
     return jsonify(result)
 
 
+def _extract_ai_bypass(user_input: str, requested_provider: str | None = None) -> tuple[bool, str, str | None]:
+    """Check for direct AI trigger prefixes (`ask gpt`, `ask claude`, `answer this`, etc.)."""
+    m = re.match(
+        r'^(?:answer\s+this|ask\s+(?:ai|cipher|gpt|chatgpt|claude|ollama)|ai\s+(?:ask|answer))\s*[:\-]?\s*(.+)',
+        user_input, re.IGNORECASE
+    )
+    if not m:
+        return False, user_input, requested_provider
+    prefix = user_input[:m.start(1)].lower()
+    clean_prompt = m.group(1).strip()
+    prov = requested_provider
+    if not prov:
+        if "gpt" in prefix or "chatgpt" in prefix:
+            prov = "openai" if os.environ.get("OPENAI_API_KEY", "").strip() else "auto"
+        elif "claude" in prefix:
+            if os.environ.get("ANTHROPIC_API_KEY", "").strip():
+                prov = "anthropic"
+            elif _shutil.which("claude"):
+                prov = "claude_cli"
+        elif "ollama" in prefix:
+            prov = "ollama"
+    return True, clean_prompt, prov
+
+
 @app.route("/chat", methods=["POST"])
 def chat():
     global chat_history
@@ -2490,24 +2546,26 @@ def chat():
     if not user_input:
         return jsonify({"error": "Empty message"}), 400
 
-    print(f"[CIPHER] Received: {user_input}")
+    print(f"[CIPHER] Received: {_redact_secrets(user_input)}")
 
-    # ── "answer this" / "ask ai" bypass → skip local routing, query local LLM ───
-    answer_this = re.match(
-        r'^(?:answer\s+this|ask\s+ai|ask\s+cipher|ai\s+ask|ai\s+answer)\s*[:\-]?\s*(.+)',
-        user_input, re.IGNORECASE
-    )
-    if answer_this:
-        user_input = answer_this.group(1).strip()
-    else:
-        # 1. Try local intent
+    requested_provider = (data.get("provider") or "").strip().lower() or None
+    bypassed, prompt_text, chosen_provider = _extract_ai_bypass(user_input, requested_provider)
+    t_start = time.perf_counter()
+
+    if not bypassed:
         local = route_intent(user_input)
         if local:
             print(f"[CIPHER] Local action: {local.get('action')}")
             reply = local.get("reply") or _build_local_reply(local)
+            _get_vault().record(
+                prompt=user_input,
+                reply=reply,
+                provider="local_os",
+                action=local.get("action") or "local_os",
+                latency_ms=(time.perf_counter() - t_start) * 1000.0,
+            )
             return jsonify({"reply": reply, "action": local.get("action"), "meta": local})
 
-        # ── Trap voice trigger ────────────────────────────────────────────────
         trap_match = re.match(r'^(?:run\s+|activate\s+|launch\s+)?trap\s+(\S+)$', user_input.lower().strip())
         if trap_match:
             trap_name = trap_match.group(1)
@@ -2515,49 +2573,98 @@ def chat():
             trap = traps.get(trap_name)
             if trap:
                 result = execute_trap(trap)
+                _get_vault().record(
+                    prompt=user_input,
+                    reply=result["reply"],
+                    provider="local_os",
+                    action="trap_run",
+                    latency_ms=(time.perf_counter() - t_start) * 1000.0,
+                )
                 return jsonify({"reply": result["reply"], "action": "trap_run", "meta": result})
             return jsonify({"reply": f"Trap '{trap_name}' doesn't exist. Create it in the Trap Manager.", "action": "trap_run"})
+    user_input = prompt_text
 
-    # 2. Fall back to 100% On-Device Local Ollama LLM (zero third-party calls)
+    # 2. Query configured / fastest AI provider (OpenAI, Anthropic, Claude CLI, or Local Ollama)
     requested_model = (data.get("model") or "").strip() or None
     try:
         with chat_lock:
             chat_history.append({"role": "user", "content": user_input})
             if len(chat_history) > 24:
                 chat_history[:] = chat_history[-24:]
-            llm_res = _local_llm_chat(
-                list(chat_history),
-                model=requested_model,
-                system_prompt=_build_llm_system_prompt(),
-                purpose="chat",
-                timeout=90.0,
-            )
-            reply = llm_res["content"]
+            history_snapshot = list(chat_history)
+        llm_res = _provider_chat(
+            history_snapshot,
+            provider=chosen_provider,
+            model=requested_model,
+            system_prompt=_build_llm_system_prompt(),
+            use_cache=True,
+        )
+        reply = llm_res.get("content", "")
+        with chat_lock:
             chat_history.append({"role": "assistant", "content": reply})
         return jsonify({
             "reply": reply,
-            "action": "local_llm",
-            "model": llm_res["model"],
-            "local_only": True,
+            "action": "ai_provider" if not llm_res.get("local_only", True) else "local_llm",
+            "provider": llm_res.get("provider"),
+            "model": llm_res.get("model"),
+            "cached": bool(llm_res.get("cached", False)),
+            "latency_ms": llm_res.get("latency_ms"),
+            "local_only": bool(llm_res.get("local_only", True)),
         })
     except LocalPrivacyError as exc:
         with chat_lock:
             if chat_history and chat_history[-1]["role"] == "user":
                 chat_history.pop()
-        return jsonify({"error": str(exc), "reply": f"Blocked by local privacy guard: {exc}"}), 403
+        return jsonify({"error": _redact_secrets(str(exc)), "reply": f"Blocked by local privacy guard: {_redact_secrets(str(exc))}"}), 403
     except Exception as e:
         with chat_lock:
             if chat_history and chat_history[-1]["role"] == "user":
                 chat_history.pop()
+        safe_err = _redact_secrets(str(e))
         return jsonify({
             "reply": (
-                f"Local on-device LLM is unreachable ({e}).\n\n"
-                "Start local Ollama on this laptop (`ollama serve`) or use any local desktop command directly."
+                f"AI engine unreachable ({safe_err}).\n\n"
+                "Configure OPENAI_API_KEY / ANTHROPIC_API_KEY in .env, sign in via `claude` CLI, "
+                "or start local Ollama (`ollama serve`). All local OS controls work without AI."
             ),
             "action": "offline_mode",
             "offline": True,
-            "error": str(e),
+            "error": safe_err,
         }), 200
+
+
+@app.route("/api/v1/providers", methods=["GET", "POST"])
+def api_v1_providers():
+    if request.method == "GET":
+        return jsonify({"ok": True, "api_version": "1", **_list_ai_providers()})
+    data = request.get_json(silent=True) or {}
+    try:
+        saved = _save_provider_settings(
+            preferred_provider=data.get("preferred_provider"),
+            privacy_mode=data.get("privacy_mode"),
+            cache_enabled=data.get("cache_enabled"),
+        )
+        return jsonify({"ok": True, "api_version": "1", "settings": saved, **_list_ai_providers()})
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+
+
+@app.route("/api/v1/vault", methods=["GET", "DELETE"])
+def api_v1_vault():
+    vault = _get_vault()
+    if request.method == "DELETE":
+        cleared = vault.clear()
+        return jsonify({"ok": True, "api_version": "1", "cleared_records": cleared, "stats": vault.stats()})
+    try:
+        limit = int(request.args.get("limit", 30))
+    except (TypeError, ValueError):
+        limit = 30
+    return jsonify({
+        "ok": True,
+        "api_version": "1",
+        "stats": vault.stats(),
+        "recent": vault.list_recent(limit=limit),
+    })
 
 
 @app.route("/api/v1/llm/models", methods=["GET"])
@@ -2732,17 +2839,21 @@ def api_v1_stream():
     if not user_input:
         return jsonify({"ok": False, "error": "Empty message"}), 400
     requested_model = (data.get("model") or "").strip() or None
+    requested_provider = (data.get("provider") or "").strip().lower() or None
+    bypassed, prompt_text, chosen_provider = _extract_ai_bypass(user_input, requested_provider)
+    t_start = time.perf_counter()
 
-    answer_this = re.match(
-        r'^(?:answer\s+this|ask\s+ai|ask\s+cipher|ai\s+ask|ai\s+answer)\s*[:\-]?\s*(.+)',
-        user_input, re.IGNORECASE
-    )
-    if answer_this:
-        prompt_text = answer_this.group(1).strip()
-    else:
+    if not bypassed:
         local = route_intent(user_input)
         if local:
             reply = local.get("reply") or _build_local_reply(local)
+            _get_vault().record(
+                prompt=user_input,
+                reply=reply,
+                provider="local_os",
+                action=local.get("action") or "local_os",
+                latency_ms=(time.perf_counter() - t_start) * 1000.0,
+            )
             def generate_local():
                 yield _sse_frame("meta", {"action": local.get("action"), "local_only": True, "meta": local})
                 yield _sse_frame("token", {"delta": reply})
@@ -2754,12 +2865,18 @@ def api_v1_stream():
             trap_name = trap_match.group(1)
             trap = load_traps().get(trap_name)
             result = execute_trap(trap) if trap else {"reply": f"Trap '{trap_name}' doesn't exist.", "action": "trap_run"}
+            _get_vault().record(
+                prompt=user_input,
+                reply=result.get("reply", "Done."),
+                provider="local_os",
+                action="trap_run",
+                latency_ms=(time.perf_counter() - t_start) * 1000.0,
+            )
             def generate_trap():
                 yield _sse_frame("meta", {"action": "trap_run", "local_only": True, "meta": result})
                 yield _sse_frame("token", {"delta": result.get("reply", "Done.")})
                 yield _sse_frame("done", {"reply": result.get("reply", "Done."), "action": "trap_run", "meta": result, "local_only": True})
             return Response(generate_trap(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
-        prompt_text = user_input
 
     def generate_llm():
         with chat_lock:
@@ -2770,28 +2887,49 @@ def api_v1_stream():
         try:
             final_reply = ""
             final_model = requested_model
-            for ev in _local_llm_stream(
+            final_provider = chosen_provider
+            local_only = True
+            for ev in _provider_stream(
                 history_snapshot,
+                provider=chosen_provider,
                 model=requested_model,
                 system_prompt=_build_llm_system_prompt(),
-                purpose="chat",
-                timeout=90.0,
+                use_cache=True,
             ):
                 if ev["type"] == "meta":
                     final_model = ev.get("model")
-                    yield _sse_frame("meta", {"action": "local_llm", "model": final_model, "local_only": True})
+                    final_provider = ev.get("provider", final_provider)
+                    local_only = bool(ev.get("local_only", local_only))
+                    yield _sse_frame("meta", {
+                        "action": "local_llm" if local_only else "ai_provider",
+                        "provider": final_provider,
+                        "model": final_model,
+                        "cached": bool(ev.get("cached", False)),
+                        "local_only": local_only,
+                    })
                 elif ev["type"] == "token":
-                    yield _sse_frame("token", {"delta": ev["delta"], "model": final_model})
+                    yield _sse_frame("token", {"delta": ev["delta"], "provider": final_provider, "model": final_model})
                 elif ev["type"] == "done":
                     final_reply = ev.get("content", "")
+                    final_model = ev.get("model", final_model)
+                    final_provider = ev.get("provider", final_provider)
+                    local_only = bool(ev.get("local_only", local_only))
+                    yield _sse_frame("done", {
+                        "reply": final_reply,
+                        "action": "local_llm" if local_only else "ai_provider",
+                        "provider": final_provider,
+                        "model": final_model,
+                        "cached": bool(ev.get("cached", False)),
+                        "latency_ms": ev.get("latency_ms"),
+                        "local_only": local_only,
+                    })
             with chat_lock:
                 chat_history.append({"role": "assistant", "content": final_reply})
-            yield _sse_frame("done", {"reply": final_reply, "action": "local_llm", "model": final_model, "local_only": True})
         except Exception as exc:
             with chat_lock:
                 if chat_history and chat_history[-1]["role"] == "user":
                     chat_history.pop()
-            yield _sse_frame("error", {"error": str(exc), "offline": True})
+            yield _sse_frame("error", {"error": _redact_secrets(str(exc)), "offline": True})
 
     return Response(generate_llm(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
 
