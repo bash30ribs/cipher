@@ -541,7 +541,7 @@
 
     .dashboard-stats-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 12px;
       width: 100%;
     }
@@ -1515,6 +1515,7 @@
       .conn-pill, .net-badge { font-size: 0.71rem; padding: 3px 8px; }
       .btn-icon { padding: 5px 8px; font-size: 0.74rem; }
       .dashboard-stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-stats-grid .stat-card:last-child { grid-column: span 2; }
       .quick-controls-grid { grid-template-columns: repeat(2, 1fr); }
       .speed-dial-grid { grid-template-columns: repeat(3, 1fr); }
       .msg-body { max-width: 88%; }
@@ -1677,6 +1678,20 @@
             <div class="stat-info">
               <span class="stat-label">Memory</span>
               <span class="stat-sub" id="stat-ram-sub">Checking</span>
+            </div>
+          </div>
+
+          <div class="stat-card" id="stat-gpu-card" onclick="sendCommand('gpu usage')" title="Inspect GPU &amp; VRAM usage">
+            <div class="stat-gauge-wrapper">
+              <svg class="progress-ring" width="56" height="56">
+                <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+                <circle class="progress-ring-circle" id="stat-gpu-circle" stroke="#9097a6" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
+              </svg>
+              <span class="stat-gauge-value" id="stat-gpu-val">--%</span>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">GPU</span>
+              <span class="stat-sub" id="stat-gpu-sub">Checking</span>
             </div>
           </div>
 
@@ -2004,17 +2019,15 @@
       if (!IS_STATIC_HOST && window.location.protocol.startsWith("http")) {
         candidates.push(window.location.origin);
       }
-      ["http://localhost:5000", "http://127.0.0.1:5000", "https://localhost:5000"].forEach(c => {
+      ["http://127.0.0.1:5000", "http://localhost:5000", "https://localhost:5000"].forEach(c => {
         if (!candidates.includes(c)) candidates.push(c);
       });
-      for (const cand of candidates) {
-        const match = await probeHealthEndpoint(cand);
-        if (match) {
-          SERVER = match.url;
-          return match;
-        }
+      const results = await Promise.all(candidates.map(c => probeHealthEndpoint(c)));
+      const match = results.find(Boolean) || null;
+      if (match) {
+        SERVER = match.url;
       }
-      return null;
+      return match;
     }
 
     async function checkServer() {
@@ -3088,22 +3101,19 @@
     /* ── Dashboard Telemetry Polling ──────────────────────────────── */
     let statsInterval = null;
     function markStatsStaticMode() {
-      const cVal = document.getElementById("stat-cpu-val");
-      const cSub = document.getElementById("stat-cpu-sub");
-      const rVal = document.getElementById("stat-ram-val");
-      const rSub = document.getElementById("stat-ram-sub");
-      const bVal = document.getElementById("stat-battery-val");
-      const bSub = document.getElementById("stat-battery-sub");
-      const dVal = document.getElementById("stat-disk-val");
-      const dSub = document.getElementById("stat-disk-sub");
-      if (cVal && (cVal.textContent === "--%" || cVal.textContent === "0%")) cVal.textContent = "N/A";
-      if (cSub && (cSub.textContent === "Checking" || cSub.textContent === "Load")) cSub.textContent = "Browser Mode";
-      if (rVal && (rVal.textContent === "--%" || rVal.textContent === "0%")) rVal.textContent = "N/A";
-      if (rSub && (rSub.textContent === "Checking" || rSub.textContent === "0/0 GB")) rSub.textContent = "Browser Mode";
-      if (bVal && bVal.textContent === "--%") bVal.textContent = "N/A";
-      if (bSub && bSub.textContent === "Checking") bSub.textContent = "Browser Mode";
-      if (dVal && dVal.textContent === "--%") dVal.textContent = "N/A";
-      if (dSub && dSub.textContent === "Checking") dSub.textContent = "Browser Mode";
+      const pairs = [
+        ["stat-cpu-val", "stat-cpu-sub"],
+        ["stat-ram-val", "stat-ram-sub"],
+        ["stat-gpu-val", "stat-gpu-sub"],
+        ["stat-battery-val", "stat-battery-sub"],
+        ["stat-disk-val", "stat-disk-sub"],
+      ];
+      pairs.forEach(([vId, sId]) => {
+        const vEl = document.getElementById(vId);
+        const sEl = document.getElementById(sId);
+        if (vEl && (vEl.textContent === "--%" || vEl.textContent === "0%")) vEl.textContent = "N/A";
+        if (sEl && ["Checking", "Load", "0/0 GB"].includes(sEl.textContent)) sEl.textContent = "Browser Mode";
+      });
     }
 
     async function updateDashboardStats() {
@@ -3130,6 +3140,24 @@
         document.getElementById("stat-ram-val").textContent = ramPercent + "%";
         document.getElementById("stat-ram-sub").textContent = `${ramUsed}/${ramTotal} GB`;
         document.getElementById("stat-ram-circle").style.strokeDashoffset = CIRCUMFERENCE - (ramPercent / 100) * CIRCUMFERENCE;
+
+        const gpu = data.gpu || {};
+        const gpuVal = document.getElementById("stat-gpu-val");
+        const gpuSub = document.getElementById("stat-gpu-sub");
+        const gpuCircle = document.getElementById("stat-gpu-circle");
+        if (gpu.available && gpu.utilization_percent !== null && gpu.utilization_percent !== undefined) {
+          const gPct = Math.round(gpu.utilization_percent);
+          if (gpuVal) gpuVal.textContent = gPct + "%";
+          const gShort = gpu.memory_total_mb
+            ? `${Math.round((gpu.memory_used_mb || 0) / 1024 * 10) / 10}/${Math.round(gpu.memory_total_mb / 1024)}G`
+            : (gpu.name || "Active");
+          if (gpuSub) gpuSub.textContent = gpu.temperature_c != null ? `${gShort} · ${Math.round(gpu.temperature_c)}°C` : gShort;
+          if (gpuCircle) gpuCircle.style.strokeDashoffset = CIRCUMFERENCE - (gPct / 100) * CIRCUMFERENCE;
+        } else {
+          if (gpuVal) gpuVal.textContent = gpu.name ? "Idle" : "N/A";
+          if (gpuSub) gpuSub.textContent = gpu.name || "No Sensor";
+          if (gpuCircle) gpuCircle.style.strokeDashoffset = CIRCUMFERENCE;
+        }
 
         const battery = data.battery || {};
         const bCircle = document.getElementById("stat-battery-circle");
@@ -3492,6 +3520,7 @@
           ["Operating System", data.os],
           ["OS Version", data.version],
           ["Processor", data.processor],
+          ["GPU", data.gpu],
           ["Architecture", data.machine],
           ["System Memory", data.ram],
           ["Hostname", data.hostname],

@@ -122,6 +122,7 @@ except ImportError:
     _requests = None
 try:
     import psutil as _psutil
+    _psutil.cpu_percent(interval=None)  # prime non-blocking baseline so first /sysstats read isn't 0%
 except ImportError:
     _psutil = None
 try:
@@ -148,6 +149,14 @@ _CORS_ORIGINS = [
 ]
 app = Flask(__name__, static_folder='docs', static_url_path='')
 CORS(app, resources={r"/*": {"origins": _CORS_ORIGINS}})
+
+
+@app.after_request
+def _add_local_pna_header(resp):
+    """Allow Chromium Private Network Access preflights for trusted origins."""
+    if request.headers.get("Access-Control-Request-Private-Network") == "true" and resp.headers.get("Access-Control-Allow-Origin"):
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    return resp
 
 # ── Chat history (in-memory, local-only) ─────────────────────────────────────
 chat_history = []
@@ -642,11 +651,15 @@ def get_system_info() -> dict:
     except:
         hostname = "Unknown"
 
+    gpu_info = get_gpu_stats()
+    gpu_name = gpu_info.get("name") or ("Not detected" if not gpu_info.get("available") else "Unknown GPU")
+
     return {
         "os": f"{OS} {platform.release()}",
         "version": platform.version(),
         "machine": platform.machine(),
         "processor": processor,
+        "gpu": gpu_name,
         "ram": ram_str,
         "hostname": hostname,
         "python": sys.version.split()[0],
@@ -991,29 +1004,195 @@ def open_folder(name: str) -> dict:
     return {"action": "open_folder", "reply": f"Folder '{name}' not found."}
 
 
-# ── Battery & CPU ──────────────────────────────────────────────────────────
+# ── Battery, CPU & GPU ─────────────────────────────────────────────────────
+_GPU_CACHE = {"ts": 0.0, "data": None}
+_GPU_LOCK = threading.Lock()
+
+
+def get_gpu_stats(force_refresh: bool = False) -> dict:
+    """Read live GPU utilization, VRAM, and temperature (NVIDIA + Linux/Windows fallback)."""
+    now = time.time()
+    with _GPU_LOCK:
+        if not force_refresh and _GPU_CACHE["data"] is not None and (now - _GPU_CACHE["ts"]) < 2.0:
+            return dict(_GPU_CACHE["data"])
+
+    result = {
+        "available": False,
+        "name": None,
+        "utilization_percent": None,
+        "memory_used_mb": None,
+        "memory_total_mb": None,
+        "temperature_c": None,
+    }
+
+    nvidia_bin = _shutil.which("nvidia-smi")
+    if nvidia_bin:
+        try:
+            out = subprocess.check_output(
+                [
+                    nvidia_bin,
+                    "--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu",
+                    "--format=csv,noheader,nounits",
+                ],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=1.5,
+            ).strip()
+            if out:
+                first = out.splitlines()[0]
+                parts = [p.strip() for p in first.split(",")]
+                if len(parts) >= 4:
+                    def _num(val):
+                        try:
+                            return round(float(val), 1)
+                        except (TypeError, ValueError):
+                            return None
+                    result["available"] = True
+                    result["name"] = parts[0] or "NVIDIA GPU"
+                    util = _num(parts[1])
+                    result["utilization_percent"] = int(round(util)) if util is not None else None
+                    result["memory_used_mb"] = int(round(_num(parts[2]))) if _num(parts[2]) is not None else None
+                    result["memory_total_mb"] = int(round(_num(parts[3]))) if _num(parts[3]) is not None else None
+                    result["temperature_c"] = _num(parts[4]) if len(parts) >= 5 else None
+        except Exception:
+            pass
+
+    if not result["available"] and OS == "Linux":
+        try:
+            import glob
+            for p in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent"):
+                raw = Path(p).read_text(encoding="utf-8").strip()
+                if raw.isdigit():
+                    result["available"] = True
+                    result["name"] = "Linux DRM GPU"
+                    result["utilization_percent"] = int(raw)
+                    break
+        except Exception:
+            pass
+
+    if not result["available"] and OS == "Windows" and not os.environ.get("CIPHER_TESTING"):
+        try:
+            out = subprocess.check_output(
+                [
+                    "powershell", "-NoProfile", "-Command",
+                    "(Get-CimInstance Win32_VideoController | Select-Object -First 1 -ExpandProperty Name)",
+                ],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=2.0,
+            ).strip()
+            if out:
+                result["name"] = out
+        except Exception:
+            pass
+
+    with _GPU_LOCK:
+        _GPU_CACHE["ts"] = now
+        _GPU_CACHE["data"] = dict(result)
+    return result
+
+
+def _collect_live_stats() -> dict:
+    """Gather current CPU, RAM, GPU, Battery, and Disk metrics safely."""
+    cpu = 0.0
+    ram_used = 0.0
+    ram_total = 0.0
+    ram_percent = 0.0
+    battery_data = {"present": False, "percent": 0, "charging": False}
+    if _psutil:
+        cpu = _psutil.cpu_percent(interval=0.1)
+        mem = _psutil.virtual_memory()
+        _GiB = 1024 ** 3
+        ram_used = round(mem.used / _GiB, 1)
+        ram_total = round(mem.total / _GiB, 1)
+        ram_percent = mem.percent
+        bat = _psutil.sensors_battery()
+        if bat:
+            battery_data = {
+                "present": True,
+                "percent": round(bat.percent),
+                "charging": bool(bat.power_plugged),
+            }
+    return {
+        "cpu": cpu,
+        "ram_used": ram_used,
+        "ram_total": ram_total,
+        "ram_percent": ram_percent,
+        "gpu": get_gpu_stats(),
+        "battery": battery_data,
+        "disk": get_disk_space(),
+        "uptime": get_system_uptime(),
+    }
+
+
+def _build_llm_system_prompt() -> str:
+    """Build local-LLM system prompt enriched with real-time CPU/GPU/RAM/Disk telemetry."""
+    base = (
+        "You are CIPHER, a fast, privacy-first on-device Jarvis AI assistant running locally on the user's machine. "
+        "Respond concisely, practically, and accurately. Use the live host telemetry below whenever the user asks about CPU, GPU, RAM, storage, battery, or system state."
+    )
+    try:
+        st = _collect_live_stats()
+        gpu = st.get("gpu") or {}
+        if gpu.get("available") and gpu.get("utilization_percent") is not None:
+            gpu_str = (
+                f"{gpu.get('name')} ({gpu.get('utilization_percent')}% util, "
+                f"VRAM {gpu.get('memory_used_mb')}/{gpu.get('memory_total_mb')} MiB, "
+                f"{gpu.get('temperature_c')}°C)"
+            )
+        elif gpu.get("name"):
+            gpu_str = gpu["name"]
+        else:
+            gpu_str = "Unavailable"
+        disk = st.get("disk") or {}
+        bat = st.get("battery") or {}
+        bat_str = f"{bat.get('percent')}% ({'charging' if bat.get('charging') else 'on battery'})" if bat.get("present") else "AC / desktop"
+        snapshot = (
+            f"\n\nLive Host Telemetry ({OS} {platform.release()}): "
+            f"CPU {st.get('cpu')}% | "
+            f"RAM {st.get('ram_used')}/{st.get('ram_total')} GiB ({st.get('ram_percent')}%) | "
+            f"GPU {gpu_str} | "
+            f"Storage {disk.get('free_gb', '?')} GiB free ({disk.get('percent', '?')}% used) | "
+            f"Power {bat_str}."
+        )
+        return base + snapshot
+    except Exception:
+        return base
+
+
 def get_battery_cpu() -> dict:
     if not _psutil:
         return {"action": "battery_cpu", "reply": "psutil not installed. Run: pip install psutil"}
     try:
-        cpu = _psutil.cpu_percent(interval=0.5)
-        mem = _psutil.virtual_memory()
-        # Use GiB (1024^3) so a 64 GiB laptop shows ~64 not 68 (GB vs GiB difference)
-        _GiB = 1024 ** 3
-        mem_used  = round(mem.used  / _GiB, 1)
-        mem_total = round(mem.total / _GiB, 1)
-        battery = _psutil.sensors_battery()
-        parts = [f"CPU: {cpu}%", f"RAM: {mem_used} GiB / {mem_total} GiB ({mem.percent}%)"]
-        if battery:
-            plug_status = "charging" if battery.power_plugged else "on battery"
-            parts.append(f"Battery: {round(battery.percent)}% ({plug_status})")
+        st = _collect_live_stats()
+        parts = [
+            f"CPU: {st['cpu']}%",
+            f"RAM: {st['ram_used']} GiB / {st['ram_total']} GiB ({st['ram_percent']}%)",
+        ]
+        gpu = st.get("gpu") or {}
+        if gpu.get("available") and gpu.get("utilization_percent") is not None:
+            vram = (
+                f", VRAM {gpu['memory_used_mb']}/{gpu['memory_total_mb']} MiB"
+                if gpu.get("memory_total_mb") else ""
+            )
+            temp = f", {gpu['temperature_c']}°C" if gpu.get("temperature_c") is not None else ""
+            parts.append(f"GPU ({gpu['name']}): {gpu['utilization_percent']}%{vram}{temp}")
+        elif gpu.get("name"):
+            parts.append(f"GPU: {gpu['name']}")
+        bat = st.get("battery") or {}
+        if bat.get("present"):
+            plug_status = "charging" if bat.get("charging") else "on battery"
+            parts.append(f"Battery: {bat.get('percent')}% ({plug_status})")
         else:
             parts.append("Battery: not detected")
-        
+        disk = st.get("disk") or {}
+        if disk.get("free_gb") is not None:
+            parts.append(f"Storage: {disk['free_gb']} GiB free")
+
         reply = " | ".join(parts)
         if IS_CLOUD:
-            reply = f"☁️ Cloud Server Stats: {reply} (Note: CIPHER is running in cloud mode)"
-        return {"action": "battery_cpu", "reply": reply}
+            reply = f"Cloud Server Stats: {reply} (Note: CIPHER is running in cloud mode)"
+        return {"action": "battery_cpu", "reply": reply, "stats": st}
     except Exception as e:
         return {"action": "battery_cpu", "reply": f"Could not get system stats: {e}"}
 
@@ -1786,8 +1965,13 @@ def route_intent(text: str):
     if folder_m:
         return open_folder(folder_m.group(1).rstrip('s'))  # normalize plural
 
-    # ── Battery & CPU ────────────────────────────────────────────────
-    if any(kw in t for kw in ["battery", "cpu usage", "ram usage", "memory usage", "cpu load", "battery status", "system stats", "performance"]):
+    # ── Battery, CPU & GPU ───────────────────────────────────────────
+    if any(kw in t for kw in [
+        "battery", "cpu usage", "cpu load", "ram usage", "memory usage",
+        "gpu", "vram", "graphics card", "cpu and gpu", "hardware stats",
+        "system stats", "system usage", "resource usage", "performance",
+        "how much cpu", "how much ram", "how much gpu",
+    ]) or t == "cpu":
         return get_battery_cpu()
 
     # ── Disk Space & Storage ──────────────────────────────────────────
@@ -2253,10 +2437,7 @@ def chat():
             llm_res = _local_llm_chat(
                 list(chat_history),
                 model=requested_model,
-                system_prompt=(
-                    "You are CIPHER, a fast, privacy-first on-device Jarvis AI assistant running locally on the user's laptop. "
-                    "Respond concisely, practically, and accurately."
-                ),
+                system_prompt=_build_llm_system_prompt(),
                 purpose="chat",
                 timeout=90.0,
             )
@@ -2402,12 +2583,14 @@ def sysstats():
 
         disk_info = get_disk_space()
         uptime_info = get_system_uptime()
-            
+        gpu_info = get_gpu_stats()
+
         return jsonify({
             "cpu": cpu,
             "ram_used": ram_used,
             "ram_total": ram_total,
             "ram_percent": ram_percent,
+            "gpu": gpu_info,
             "battery": battery_data,
             "disk": disk_info,
             "uptime": uptime_info
@@ -2499,10 +2682,7 @@ def api_v1_stream():
             for ev in _local_llm_stream(
                 history_snapshot,
                 model=requested_model,
-                system_prompt=(
-                    "You are CIPHER, a fast, privacy-first on-device Jarvis AI assistant running locally. "
-                    "Respond concisely, practically, and accurately."
-                ),
+                system_prompt=_build_llm_system_prompt(),
                 purpose="chat",
                 timeout=90.0,
             ):

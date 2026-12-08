@@ -534,6 +534,31 @@ class TestStreamIntegration(unittest.TestCase):
         events = list(sc.stream_ask("calculate 6 + 7"))
         self.assertTrue(any(ev.get("event") == "done" and "13" in ev.get("reply", "") for ev in events))
 
+    def test_gpu_telemetry_and_llm_prompt_enrichment(self):
+        import server as cipher_server
+
+        with patch("server._shutil.which", return_value="nvidia-smi"), \
+             patch("subprocess.check_output", return_value="NVIDIA RTX 4060, 12, 512, 8188, 49.0\n"):
+            gpu = cipher_server.get_gpu_stats(force_refresh=True)
+            self.assertTrue(gpu["available"])
+            self.assertEqual(gpu["name"], "NVIDIA RTX 4060")
+            self.assertEqual(gpu["utilization_percent"], 12)
+            self.assertEqual(gpu["memory_used_mb"], 512)
+
+            intent = route_intent("cpu and gpu usage")
+            self.assertIsNotNone(intent)
+            self.assertEqual(intent.get("action"), "battery_cpu")
+            self.assertIn("NVIDIA RTX 4060", intent.get("reply", ""))
+            self.assertIn("CPU:", intent.get("reply", ""))
+
+            prompt = cipher_server._build_llm_system_prompt()
+            self.assertIn("Live Host Telemetry", prompt)
+            self.assertIn("NVIDIA RTX 4060", prompt)
+
+        res = app.test_client().get("/sysstats")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("gpu", res.get_json())
+
 
 if __name__ == "__main__":
     unittest.main()

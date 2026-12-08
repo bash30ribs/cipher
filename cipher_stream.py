@@ -126,7 +126,7 @@ class CipherStreamClient:
             llm_res = chat_completion(
                 [{"role": "user", "content": prompt_text}],
                 model=model,
-                system_prompt="You are CIPHER, a concise privacy-first local assistant.",
+                system_prompt=server._build_llm_system_prompt(),
                 purpose="chat",
             )
             return {
@@ -192,7 +192,7 @@ class CipherStreamClient:
             for ev in stream_chat_completion(
                 [{"role": "user", "content": prompt_text}],
                 model=model,
-                system_prompt="You are CIPHER, a concise privacy-first local assistant.",
+                system_prompt=server._build_llm_system_prompt(),
                 purpose="chat",
             ):
                 if ev["type"] == "meta":
