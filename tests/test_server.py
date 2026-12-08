@@ -695,6 +695,51 @@ class TestVaultAndProviders(unittest.TestCase):
                 self.assertEqual(del_res.status_code, 200)
                 self.assertEqual(del_res.get_json()["stats"]["total_records"], 0)
 
+    def test_cpu_sampler_uses_interval_and_caches(self):
+        import server as srv
+
+        calls = []
+
+        class FakeMem:
+            percent = 42.0
+            used = 8 * (1024 ** 3)
+            total = 16 * (1024 ** 3)
+
+        class FakePsutil:
+            @staticmethod
+            def cpu_percent(interval=None):
+                calls.append(interval)
+                return 7.4
+
+            @staticmethod
+            def cpu_count(logical=True):
+                return 16
+
+            @staticmethod
+            def virtual_memory():
+                return FakeMem()
+
+            @staticmethod
+            def sensors_battery():
+                return None
+
+        try:
+            with patch.object(srv, "_psutil", FakePsutil):
+                first = srv._read_cpu_percent(force_refresh=True)
+                second = srv._read_cpu_percent()
+                self.assertEqual(first, 7.4)
+                self.assertEqual(second, 7.4)
+                self.assertEqual(calls, [0.2])
+
+                res = srv.app.test_client().get("/sysstats")
+                self.assertEqual(res.status_code, 200)
+                payload = res.get_json()
+                self.assertEqual(payload["cpu"], 7.4)
+                self.assertEqual(payload["cpu_cores"], 16)
+        finally:
+            srv._CPU_CACHE["ts"] = 0.0
+            srv._CPU_CACHE["val"] = None
+
 
 if __name__ == "__main__":
     unittest.main()

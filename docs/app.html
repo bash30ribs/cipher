@@ -3267,9 +3267,11 @@
 
         const CIRCUMFERENCE = 138.2;
 
-        const cpuPercent = Math.round(data.cpu || 0);
-        document.getElementById("stat-cpu-val").textContent = cpuPercent + "%";
-        document.getElementById("stat-cpu-sub").textContent = "Active";
+        const rawCpu = Number(data.cpu || 0);
+        const cpuLabel = rawCpu > 0 && rawCpu < 10 ? rawCpu.toFixed(1) : Math.round(rawCpu);
+        const cpuPercent = Math.min(100, Math.max(0, rawCpu));
+        document.getElementById("stat-cpu-val").textContent = cpuLabel + "%";
+        document.getElementById("stat-cpu-sub").textContent = data.cpu_cores ? `${data.cpu_cores} cores` : "Active";
         document.getElementById("stat-cpu-circle").style.strokeDashoffset = CIRCUMFERENCE - (cpuPercent / 100) * CIRCUMFERENCE;
 
         const ramUsed = data.ram_used || 0;

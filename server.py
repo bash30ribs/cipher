@@ -1108,6 +1108,22 @@ def open_folder(name: str) -> dict:
 # ── Battery, CPU & GPU ─────────────────────────────────────────────────────
 _GPU_CACHE = {"ts": 0.0, "data": None}
 _GPU_LOCK = threading.Lock()
+_CPU_CACHE = {"ts": 0.0, "val": None}
+_CPU_LOCK = threading.Lock()
+
+
+def _read_cpu_percent(force_refresh: bool = False) -> float:
+    """Sample CPU utilization with a 1s TTL lock so concurrent polls never reset psutil deltas to 0%."""
+    if not _psutil:
+        return 0.0
+    now = time.time()
+    with _CPU_LOCK:
+        if not force_refresh and _CPU_CACHE["val"] is not None and (now - _CPU_CACHE["ts"]) < 1.0:
+            return float(_CPU_CACHE["val"])
+        val = float(_psutil.cpu_percent(interval=0.2))
+        _CPU_CACHE["ts"] = time.time()
+        _CPU_CACHE["val"] = val
+        return val
 
 
 def get_gpu_stats(force_refresh: bool = False) -> dict:
@@ -1201,7 +1217,7 @@ def _collect_live_stats() -> dict:
     ram_percent = 0.0
     battery_data = {"present": False, "percent": 0, "charging": False}
     if _psutil:
-        cpu = _psutil.cpu_percent(interval=0.1)
+        cpu = _read_cpu_percent()
         mem = _psutil.virtual_memory()
         _GiB = 1024 ** 3
         ram_used = round(mem.used / _GiB, 1)
@@ -2760,8 +2776,8 @@ def sysstats():
     if not _psutil:
         return jsonify({"error": "psutil not installed"}), 500
     try:
-        # Use interval=None to read CPU non-blockingly
-        cpu = _psutil.cpu_percent(interval=None)
+        cpu = _read_cpu_percent()
+        cpu_cores = _psutil.cpu_count(logical=True) or 0
         mem = _psutil.virtual_memory()
         _GiB = 1024 ** 3
         ram_used = round(mem.used / _GiB, 1)
@@ -2785,6 +2801,7 @@ def sysstats():
 
         return jsonify({
             "cpu": cpu,
+            "cpu_cores": cpu_cores,
             "ram_used": ram_used,
             "ram_total": ram_total,
             "ram_percent": ram_percent,
@@ -2818,7 +2835,8 @@ def api_v1_stream():
                 if _psutil:
                     mem = _psutil.virtual_memory()
                     stats = {
-                        "cpu": _psutil.cpu_percent(interval=None),
+                        "cpu": _read_cpu_percent(),
+                        "cpu_cores": _psutil.cpu_count(logical=True) or 0,
                         "ram_percent": mem.percent,
                         "ram_used": round(mem.used / (1024 ** 3), 1),
                         "ram_total": round(mem.total / (1024 ** 3), 1),
