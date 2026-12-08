@@ -17,7 +17,7 @@
   - Native Linux Wayland/Hyprland/PipeWire support (`wpctl`/`pactl` volume & mute, `grim` screenshots, `hyprctl` window management, cross-desktop app launcher without shell injection).
   - Bound to `127.0.0.1` by default with localhost-restricted CORS (zero wildcard `*` CORS).
   - `/health` requires no external `8.8.8.8` ping; frontend loads zero external Google Fonts; mic `MediaStream` tracks release cleanly; dynamic lists use `createElement`/`textContent` without unsafe `innerHTML` sinks.
-- **Standalone + Strain Integration**: Run CIPHER directly via web UI (`/app`), CLI (`cipher_cli.py`), or bridge seamlessly to your phone via **Strain** (`/api/v1/cipher/*`).
+- **Standalone + Stream / Strain Integration**: Run CIPHER solo via web UI (`/app`), CLI (`cipher_cli.py`), live SSE (`/api/v1/stream`), or embed directly in **Stream / Streamlit / Strain** Python apps via [cipher_stream.py](./cipher_stream.py).
 
 ---
 
@@ -75,9 +75,25 @@ cd "/home/ribs/For Ide/CIPHER"
 | `/api/v1/loops` | `GET` / `POST` | List or launch Antigravity ↔ CIPHER autonomous verification loops |
 | `/api/v1/loops/<loop_id>` | `GET` | Inspect iteration status, command outputs, probe results, and critic feedback |
 | `/api/v1/loops/<loop_id>/cancel` | `POST` | Cancel a queued or running loop |
+| `/api/v1/stream` | `GET` / `POST` | Server-Sent Events (SSE) live telemetry & streaming command/LLM output |
 | `/chat` · `/reset` | `POST` | Execute deterministic OS intents / local LLM chat or clear context |
 | `/sysinfo` · `/sysstats` | `GET` | Hardware telemetry & live CPU/RAM/Battery gauges |
 | `/traps` · `/traps/<name>/run\|close` | `GET/POST/DELETE` | Manage and execute multi-app/site workflow Traps |
+
+---
+
+## Stream & Framework Embedding (`cipher_stream.py`)
+
+```python
+from cipher_stream import CipherStreamClient
+
+# Auto-selects running CIPHER HTTP/SSE server or executes in-process standalone
+client = CipherStreamClient(mode="auto")
+print(client.ask("calculate 25 * 4"))
+
+for event in client.stream_ask("what time is it"):
+    print(event)
+```
 
 ---
 

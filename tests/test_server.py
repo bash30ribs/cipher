@@ -113,6 +113,10 @@ class TestCipherServer(unittest.TestCase):
         self.assertIn('id="home-btn"', app_html)
         self.assertIn("sendCommand('weather')", app_html)
         self.assertNotIn("setPrompt('weather in ')", app_html)
+        self.assertIn("dismissWelcome()", app_html)
+        self.assertNotIn("hideWelcome()", app_html)
+        self.assertIn("--bg: #121316", app_html)
+        self.assertNotIn("#4ade80", app_html)
 
     def test_sysinfo_endpoint(self):
         res = self.client.get("/sysinfo")
@@ -495,6 +499,40 @@ class TestCipherCrossPlatform(unittest.TestCase):
             self.assertEqual(res.get("status"), "ok")
             self.assertEqual(res.get("level"), 70)
             self.assertFalse(res.get("muted"))
+
+
+class TestStreamIntegration(unittest.TestCase):
+    def test_sse_stream_endpoints(self):
+        client = app.test_client()
+        tel = client.get("/api/v1/stream?once=1")
+        self.assertEqual(tel.status_code, 200)
+        self.assertIn("text/event-stream", tel.content_type)
+        tel_body = tel.data.decode("utf-8")
+        self.assertIn("event: telemetry", tel_body)
+
+        chat_sse = client.post("/api/v1/stream", json={"message": "calculate 25 * 4"})
+        self.assertEqual(chat_sse.status_code, 200)
+        self.assertIn("text/event-stream", chat_sse.content_type)
+        sse_body = chat_sse.data.decode("utf-8")
+        self.assertIn("event: meta", sse_body)
+        self.assertIn("event: token", sse_body)
+        self.assertIn("event: done", sse_body)
+        self.assertIn("100", sse_body)
+
+    def test_cipher_stream_client_direct_mode(self):
+        from cipher_stream import CipherStreamClient, get_flask_app
+
+        self.assertIs(get_flask_app(), app)
+        sc = CipherStreamClient(mode="direct")
+        meta = sc.meta()
+        self.assertEqual(meta.get("app"), "CIPHER")
+        self.assertIn("sse-stream", meta.get("capabilities", []))
+
+        ans = sc.ask("calculate 15 * 3")
+        self.assertIn("45", ans.get("reply", ""))
+
+        events = list(sc.stream_ask("calculate 6 + 7"))
+        self.assertTrue(any(ev.get("event") == "done" and "13" in ev.get("reply", "") for ev in events))
 
 
 if __name__ == "__main__":
