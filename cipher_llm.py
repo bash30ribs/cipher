@@ -190,3 +190,73 @@ def chat_completion(
         "raw_content": raw_content,
         "local_only": True,
     }
+
+
+def stream_chat_completion(
+    messages: list[dict[str, str]],
+    model: str | None = None,
+    system_prompt: str | None = None,
+    purpose: str = "chat",
+    base_url: str | None = None,
+    data_dir: Path | None = None,
+    timeout: float = 90.0,
+):
+    """Stream 100% local Ollama tokens (`POST /api/chat` with `stream=True`).
+
+    Yields dicts: ``{"type": "meta", ...}``, ``{"type": "token", "delta": str}``,
+    and final ``{"type": "done", "model": ..., "content": ..., "local_only": True}``.
+    """
+    endpoint = validate_local_llm_url(base_url)
+    chosen_model = model or resolve_model(purpose=purpose, base_url=endpoint, data_dir=data_dir)
+    if not chosen_model:
+        raise RuntimeError(
+            "No local Ollama models found on 127.0.0.1:11434. Start Ollama (`ollama serve`) or pull a local model."
+        )
+
+    payload_msgs: list[dict[str, str]] = []
+    if system_prompt:
+        payload_msgs.append({"role": "system", "content": system_prompt})
+    payload_msgs.extend(messages)
+
+    body: dict[str, Any] = {
+        "model": chosen_model,
+        "messages": payload_msgs,
+        "stream": True,
+        "options": {"temperature": 0.4},
+    }
+
+    yield {"type": "meta", "model": chosen_model, "endpoint": endpoint, "local_only": True}
+
+    chunks: list[str] = []
+    in_think = False
+    with requests.post(f"{endpoint}/api/chat", json=body, stream=True, timeout=timeout) as resp:
+        resp.raise_for_status()
+        for raw_line in resp.iter_lines(decode_unicode=True):
+            if not raw_line:
+                continue
+            try:
+                part = json.loads(raw_line)
+            except json.JSONDecodeError:
+                continue
+            delta = ((part.get("message") or {}).get("content")) or ""
+            if delta:
+                chunks.append(delta)
+                low = delta.lower()
+                if "<think>" in low:
+                    in_think = True
+                if not in_think:
+                    yield {"type": "token", "delta": delta, "model": chosen_model}
+                if "</think>" in low:
+                    in_think = False
+            if part.get("done"):
+                break
+
+    raw_content = "".join(chunks).strip()
+    yield {
+        "type": "done",
+        "model": chosen_model,
+        "endpoint": endpoint,
+        "content": strip_thinking(raw_content),
+        "raw_content": raw_content,
+        "local_only": True,
+    }

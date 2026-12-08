@@ -43,7 +43,7 @@ def _ensure_project_venv() -> None:
         raise SystemExit(subprocess.call(argv, env=env))
     os.execve(str(venv_python), argv, env)
 
-_ensure_project_venv()
+# Only re-exec into local .venv when invoked directly as main script (never on framework import).
 
 from dotenv import load_dotenv
 import shutil as _shutil
@@ -55,6 +55,7 @@ from cipher_llm import (
     load_llm_settings as _load_llm_settings,
     resolve_model as _resolve_local_model,
     save_llm_settings as _save_llm_settings,
+    stream_chat_completion as _local_llm_stream,
 )
 from cipher_loop import (
     LaunchProbeSpec,
@@ -135,20 +136,18 @@ from flask_cors import CORS
 load_dotenv()
 
 # ── Flask & Loopback-Only CORS (zero third-party cross-site access) ──────────
+_EXTRA_ORIGINS = [
+    o.strip() for o in os.environ.get("CIPHER_ALLOWED_ORIGINS", "").split(",") if o.strip()
+]
+_CORS_ORIGINS = [
+    r"http://127\.0\.0\.1(:\d+)?",
+    r"http://localhost(:\d+)?",
+    r"https://127\.0\.0\.1(:\d+)?",
+    r"https://localhost(:\d+)?",
+    *_EXTRA_ORIGINS,
+]
 app = Flask(__name__, static_folder='docs', static_url_path='')
-CORS(
-    app,
-    resources={
-        r"/*": {
-            "origins": [
-                r"http://127\.0\.0\.1(:\d+)?",
-                r"http://localhost(:\d+)?",
-                r"https://127\.0\.0\.1(:\d+)?",
-                r"https://localhost(:\d+)?",
-            ]
-        }
-    },
-)
+CORS(app, resources={r"/*": {"origins": _CORS_ORIGINS}})
 
 # ── Chat history (in-memory, local-only) ─────────────────────────────────────
 chat_history = []
@@ -561,9 +560,16 @@ def open_website(url: str, site_name: str = "") -> dict:
     if not site_name:
         # Derive a clean name from the URL
         site_name = url.replace("https://", "").replace("http://", "").replace("www.", "").split("/")[0].split(".")[0].capitalize()
-    if not IS_CLOUD and not os.environ.get("CIPHER_TESTING"):
+    launched_locally = bool(not IS_CLOUD and not os.environ.get("CIPHER_TESTING"))
+    if launched_locally:
         webbrowser.open(url)
-    return {"action": "open_website", "url": url, "site_name": site_name, "status": "ok"}
+    return {
+        "action": "open_website",
+        "url": url,
+        "site_name": site_name,
+        "server_opened": launched_locally,
+        "status": "ok",
+    }
 
 
 def open_app(name: str) -> dict:
@@ -1992,9 +1998,19 @@ def api_v1_meta():
         "app": "CIPHER",
         "version": "3.0",
         "os": OS,
+        "workspace_root": str(Path(__file__).resolve().parent),
         "local_llm": llm_info,
         "settings": _load_llm_settings(),
-        "capabilities": ["jarvis-os", "local-ollama", "traps", "agy-verify-loop", "wayland-hyprland", "pipewire"],
+        "capabilities": [
+            "jarvis-os",
+            "local-ollama",
+            "traps",
+            "agy-verify-loop",
+            "wayland-hyprland",
+            "pipewire",
+            "sse-stream",
+            "stream-adapter",
+        ],
         "privacy": {"local_only": True, "third_party_cloud": False},
     })
 
@@ -2400,6 +2416,115 @@ def sysstats():
         return jsonify({"error": str(e)}), 500
 
 
+def _sse_frame(event: str, payload: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+@app.route("/api/v1/stream", methods=["GET", "POST"])
+def api_v1_stream():
+    """Server-Sent Events endpoint for Stream/Strain UIs and real-time integrations."""
+    if request.method == "GET":
+        once = request.args.get("once", "0").lower() in ("1", "true", "yes")
+        try:
+            interval = max(0.5, min(float(request.args.get("interval", 2.0)), 30.0))
+        except (TypeError, ValueError):
+            interval = 2.0
+        max_ticks = 1 if once else 30
+
+        def generate_telemetry():
+            for idx in range(max_ticks):
+                stats = {}
+                if _psutil:
+                    mem = _psutil.virtual_memory()
+                    stats = {
+                        "cpu": _psutil.cpu_percent(interval=None),
+                        "ram_percent": mem.percent,
+                        "ram_used": round(mem.used / (1024 ** 3), 1),
+                        "ram_total": round(mem.total / (1024 ** 3), 1),
+                    }
+                yield _sse_frame("telemetry", {
+                    "tick": idx,
+                    "os": OS,
+                    "stats": stats,
+                    "loops_active": sum(1 for j in loop_manager.list_jobs() if j.status in ("queued", "running")),
+                })
+                if idx + 1 < max_ticks:
+                    time.sleep(interval)
+
+        return Response(generate_telemetry(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    data = request.get_json(silent=True) or {}
+    user_input = (data.get("message") or "").strip()
+    if not user_input:
+        return jsonify({"ok": False, "error": "Empty message"}), 400
+    requested_model = (data.get("model") or "").strip() or None
+
+    answer_this = re.match(
+        r'^(?:answer\s+this|ask\s+ai|ask\s+cipher|ai\s+ask|ai\s+answer)\s*[:\-]?\s*(.+)',
+        user_input, re.IGNORECASE
+    )
+    if answer_this:
+        prompt_text = answer_this.group(1).strip()
+    else:
+        local = route_intent(user_input)
+        if local:
+            reply = local.get("reply") or _build_local_reply(local)
+            def generate_local():
+                yield _sse_frame("meta", {"action": local.get("action"), "local_only": True, "meta": local})
+                yield _sse_frame("token", {"delta": reply})
+                yield _sse_frame("done", {"reply": reply, "action": local.get("action"), "meta": local, "local_only": True})
+            return Response(generate_local(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+        trap_match = re.match(r'^(?:run\s+|activate\s+|launch\s+)?trap\s+(\S+)$', user_input.lower().strip())
+        if trap_match:
+            trap_name = trap_match.group(1)
+            trap = load_traps().get(trap_name)
+            result = execute_trap(trap) if trap else {"reply": f"Trap '{trap_name}' doesn't exist.", "action": "trap_run"}
+            def generate_trap():
+                yield _sse_frame("meta", {"action": "trap_run", "local_only": True, "meta": result})
+                yield _sse_frame("token", {"delta": result.get("reply", "Done.")})
+                yield _sse_frame("done", {"reply": result.get("reply", "Done."), "action": "trap_run", "meta": result, "local_only": True})
+            return Response(generate_trap(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
+        prompt_text = user_input
+
+    def generate_llm():
+        with chat_lock:
+            chat_history.append({"role": "user", "content": prompt_text})
+            if len(chat_history) > 24:
+                chat_history[:] = chat_history[-24:]
+            history_snapshot = list(chat_history)
+        try:
+            final_reply = ""
+            final_model = requested_model
+            for ev in _local_llm_stream(
+                history_snapshot,
+                model=requested_model,
+                system_prompt=(
+                    "You are CIPHER, a fast, privacy-first on-device Jarvis AI assistant running locally. "
+                    "Respond concisely, practically, and accurately."
+                ),
+                purpose="chat",
+                timeout=90.0,
+            ):
+                if ev["type"] == "meta":
+                    final_model = ev.get("model")
+                    yield _sse_frame("meta", {"action": "local_llm", "model": final_model, "local_only": True})
+                elif ev["type"] == "token":
+                    yield _sse_frame("token", {"delta": ev["delta"], "model": final_model})
+                elif ev["type"] == "done":
+                    final_reply = ev.get("content", "")
+            with chat_lock:
+                chat_history.append({"role": "assistant", "content": final_reply})
+            yield _sse_frame("done", {"reply": final_reply, "action": "local_llm", "model": final_model, "local_only": True})
+        except Exception as exc:
+            with chat_lock:
+                if chat_history and chat_history[-1]["role"] == "user":
+                    chat_history.pop()
+            yield _sse_frame("error", {"error": str(exc), "offline": True})
+
+    return Response(generate_llm(), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _build_local_reply(result: dict) -> str:
@@ -2430,6 +2555,7 @@ def _build_local_reply(result: dict) -> str:
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
+    _ensure_project_venv()
     import sys
     import argparse
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
