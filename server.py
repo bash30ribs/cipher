@@ -714,11 +714,60 @@ def screenshot() -> dict:
                 "reply": f"Screenshot failed: {e}"}
 
 
-def _get_windows_volume_endpoint():
-    """Retrieve Windows master volume endpoint supporting both modern and legacy pycaw."""
+def _windows_volume_action(action: str, value=None):
+    """Execute a Windows pycaw COM volume operation safely inside any worker thread."""
+    import comtypes
+    from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
+    from comtypes import CLSCTX_ALL
+
+    coinit_ok = False
     try:
+        try:
+            comtypes.CoInitialize()
+            coinit_ok = True
+        except OSError:
+            # Already initialized (e.g. different COM apartment on main thread)
+            pass
+
+        speakers = AudioUtilities.GetSpeakers()
+        if hasattr(speakers, "EndpointVolume"):
+            ep = speakers.EndpointVolume
+        else:
+            interface = speakers.Activate(IAudioEndpointVolume._iid_, CLSCTX_ALL, None)
+            ep = interface.QueryInterface(IAudioEndpointVolume)
+
+        if action == "get":
+            scalar = ep.GetMasterVolumeLevelScalar()
+            muted = bool(ep.GetMute())
+            return round(scalar * 100), muted
+        if action == "set":
+            ep.SetMasterVolumeLevelScalar(float(value), None)
+            return True
+        if action == "mute":
+            ep.SetMute(1, None)
+            return True
+        if action == "unmute":
+            ep.SetMute(0, None)
+            return True
+        return None
+    finally:
+        if coinit_ok:
+            try:
+                comtypes.CoUninitialize()
+            except Exception:
+                pass
+
+
+def _get_windows_volume_endpoint():
+    """Retrieve Windows master volume endpoint (initializes COM if needed)."""
+    try:
+        import comtypes
         from pycaw.pycaw import AudioUtilities, IAudioEndpointVolume
         from comtypes import CLSCTX_ALL
+        try:
+            comtypes.CoInitialize()
+        except OSError:
+            pass
         speakers = AudioUtilities.GetSpeakers()
         if hasattr(speakers, "EndpointVolume"):
             return speakers.EndpointVolume
@@ -729,13 +778,10 @@ def _get_windows_volume_endpoint():
 
 
 def _windows_set_volume(level: int) -> bool:
-    """Set Windows master volume. Tries pycaw first, then PowerShell COM fallback."""
+    """Set Windows master volume. Tries thread-safe pycaw first, then PowerShell COM fallback."""
     scalar = round(level / 100.0, 6)
-    # Method 1: pycaw (preferred)
     try:
-        ep = _get_windows_volume_endpoint()
-        if ep:
-            ep.SetMasterVolumeLevelScalar(scalar, None)
+        if _windows_volume_action("set", scalar):
             print(f"[Volume] pycaw -> {level}%")
             return True
     except Exception as e:
@@ -806,27 +852,71 @@ def set_volume(level: int) -> dict:
     return {"action": "set_volume", "level": level, "status": "ok", "reply": reply}
 
 
+def adjust_volume(delta: int) -> dict:
+    """Increase or decrease system volume by `delta` percentage points cleanly."""
+    if IS_CLOUD:
+        return {"action": "set_volume", "status": "error",
+                "reply": "Volume control is only supported when running CIPHER locally on your device."}
+    cur = get_volume()
+    if cur.get("status") == "ok" and isinstance(cur.get("level"), (int, float)):
+        prev = int(cur["level"])
+        new_level = max(0, min(100, prev + delta))
+        if delta > 0 and cur.get("muted") and OS == "Windows":
+            try:
+                _windows_volume_action("unmute")
+            except Exception:
+                pass
+        res = set_volume(new_level)
+        if res.get("status") == "ok":
+            verb = "increased" if delta > 0 else "decreased"
+            if new_level == prev:
+                res["reply"] = f"Volume is already at {new_level}%."
+            else:
+                res["reply"] = f"Volume {verb} from {prev}% to {new_level}%."
+            res["previous"] = prev
+        return res
+
+    # Fallback when no direct mixer readout is available (skip hardware keypress in tests)
+    step = abs(int(delta)) or 10
+    if OS == "Windows" and not os.environ.get("CIPHER_TESTING"):
+        try:
+            import ctypes
+            vk = 0xAF if delta > 0 else 0xAE  # VK_VOLUME_UP / VK_VOLUME_DOWN
+            presses = max(1, round(step / 2))
+            for _ in range(presses):
+                ctypes.windll.user32.keybd_event(vk, 0, 0, 0)
+                ctypes.windll.user32.keybd_event(vk, 0, 2, 0)
+            return {"action": "set_volume", "delta": delta, "status": "ok",
+                    "reply": f"Volume {'increased' if delta > 0 else 'decreased'}."}
+        except Exception as e:
+            return {"action": "set_volume", "status": "error", "reply": f"Could not adjust volume: {e}"}
+    elif OS == "Linux" and _shutil.which("wpctl"):
+        op = "+" if delta > 0 else "-"
+        run_cmd(["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{step}%{op}"])
+        return {"action": "set_volume", "delta": delta, "status": "ok",
+                "reply": f"Volume {'increased' if delta > 0 else 'decreased'} by {step}%."}
+    return {"action": "set_volume", "status": "error", "reply": "Could not read or adjust system volume."}
+
+
 def get_volume() -> dict:
     """Retrieve current system volume level and mute state."""
     if IS_CLOUD:
         return {"action": "get_volume", "status": "error", "reply": "Volume check is only supported when running CIPHER locally on your device."}
     if OS == "Windows":
-        ep = _get_windows_volume_endpoint()
-        if ep:
-            try:
-                scalar = ep.GetMasterVolumeLevelScalar()
-                muted = bool(ep.GetMute())
-                level = round(scalar * 100)
+        try:
+            res = _windows_volume_action("get")
+            if res is not None:
+                level, muted = res
                 mute_str = " (muted)" if muted else ""
                 return {
                     "action": "get_volume",
                     "status": "ok",
                     "level": level,
                     "muted": muted,
-                    "reply": f"🔊 Current system volume is {level}%{mute_str}."
+                    "reply": f"Current system volume is {level}%{mute_str}."
                 }
-            except Exception as e:
-                return {"action": "get_volume", "status": "error", "reply": f"Could not read volume: {e}"}
+        except Exception as e:
+            return {"action": "get_volume", "status": "error", "reply": f"Could not read volume: {e}"}
     elif OS == "Darwin":
         try:
             vol_out = subprocess.check_output(["osascript", "-e", "output volume of (get volume settings)"], text=True, timeout=3).strip()
@@ -1786,11 +1876,12 @@ def route_intent(text: str):
         return {
             "action": "system_info",
             "reply": (
-                f"💻 System: {info['os']}\n"
-                f"🖥  Host: {info.get('hostname', 'Unknown')}\n"
-                f"⚙️  CPU: {info['processor']}\n"
-                f"🧠 RAM: {info.get('ram', 'Unknown')}\n"
-                f"🕐 Time: {info['time']}  |  📅 Date: {info['date']}"
+                f"System: {info['os']}\n"
+                f"Host: {info.get('hostname', 'Unknown')}\n"
+                f"CPU: {info['processor']}\n"
+                f"GPU: {info.get('gpu', 'Not detected')}\n"
+                f"RAM: {info.get('ram', 'Unknown')}\n"
+                f"Time: {info['time']}  |  Date: {info['date']}"
             ),
         }
 
@@ -1818,11 +1909,15 @@ def route_intent(text: str):
     if any(kw in t for kw in ["what is the volume", "what's the volume", "volume level", "how loud is it", "check volume", "current volume", "get volume", "is it muted"]):
         return get_volume()
 
-    # Volume up/down
-    if any(kw in t for kw in ["volume up", "increase volume", "turn up"]):
-        return set_volume(75)  # Default to 75%
-    if any(kw in t for kw in ["volume down", "decrease volume", "turn down"]):
-        return set_volume(25)  # Default to 25%
+    # Volume up/down (relative step with optional "by N")
+    vol_up_m = re.search(r'\b(?:volume\s+up|increase\s+(?:the\s+)?volume|turn\s+(?:the\s+)?volume\s+up|turn\s+up(?:\s+the)?(?:\s+volume)?|raise\s+(?:the\s+)?volume|louder)\b(?:\s+by\s+(\d+))?', t)
+    if vol_up_m:
+        step = int(vol_up_m.group(1)) if vol_up_m.group(1) else 10
+        return adjust_volume(max(1, min(100, step)))
+    vol_dn_m = re.search(r'\b(?:volume\s+down|decrease\s+(?:the\s+)?volume|turn\s+(?:the\s+)?volume\s+down|turn\s+down(?:\s+the)?(?:\s+volume)?|lower\s+(?:the\s+)?volume|quieter|softer)\b(?:\s+by\s+(\d+))?', t)
+    if vol_dn_m:
+        step = int(vol_dn_m.group(1)) if vol_dn_m.group(1) else 10
+        return adjust_volume(-max(1, min(100, step)))
 
     # ── Mute ──────────────────────────────────────────────────────────────────
     if "mute" in t and "unmute" not in t:
@@ -1838,12 +1933,10 @@ def route_intent(text: str):
             else:
                 run_cmd(["amixer", "-q", "sset", "Master", "mute"])
         elif OS == "Windows":
-            ep = _get_windows_volume_endpoint()
-            if ep:
-                try:
-                    ep.SetMute(1, None)
-                except Exception:
-                    pass
+            try:
+                _windows_volume_action("mute")
+            except Exception:
+                pass
         return {"action": "mute", "status": "ok", "reply": "Volume muted."}
 
     if "unmute" in t:
@@ -1859,12 +1952,10 @@ def route_intent(text: str):
             else:
                 run_cmd(["amixer", "-q", "sset", "Master", "unmute"])
         elif OS == "Windows":
-            ep = _get_windows_volume_endpoint()
-            if ep:
-                try:
-                    ep.SetMute(0, None)
-                except Exception:
-                    pass
+            try:
+                _windows_volume_action("unmute")
+            except Exception:
+                pass
         return {"action": "unmute", "status": "ok", "reply": "Volume unmuted."}
 
     # ── Media Control (Play/Pause/Next/Prev) ──────────────────────────────────
@@ -2471,7 +2562,7 @@ def chat():
 
 @app.route("/api/v1/llm/models", methods=["GET"])
 def api_llm_models():
-    info = _list_local_models(timeout=2.0)
+    info = _list_local_models(timeout=0.5)
     settings = _load_llm_settings()
     return jsonify({
         "ok": True,
@@ -2479,8 +2570,8 @@ def api_llm_models():
         "available": info["available"],
         "endpoint": info["endpoint"],
         "models": info["models"],
-        "chat_model": settings.get("chat_model") or _resolve_local_model("chat"),
-        "critic_model": settings.get("critic_model") or _resolve_local_model("critic"),
+        "chat_model": settings.get("chat_model") or _resolve_local_model("chat", models_info=info),
+        "critic_model": settings.get("critic_model") or _resolve_local_model("critic", models_info=info),
         "error": info["error"],
     })
 

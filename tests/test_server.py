@@ -270,6 +270,17 @@ class TestCipherIntents(unittest.TestCase):
             self.assertEqual(mocked.get("status"), "ok")
             self.assertEqual(mocked.get("level"), 55)
 
+        with patch("server.get_volume", return_value={"status": "ok", "level": 60, "muted": False}), \
+             patch("server.set_volume", side_effect=lambda lvl: {"action": "set_volume", "level": lvl, "status": "ok", "reply": f"Volume set to {lvl}%."}):
+            up = route_intent("volume up")
+            self.assertEqual(up.get("status"), "ok")
+            self.assertEqual(up.get("level"), 70)
+            down = route_intent("volume down")
+            self.assertEqual(down.get("status"), "ok")
+            self.assertEqual(down.get("level"), 50)
+            up_20 = route_intent("increase volume by 20")
+            self.assertEqual(up_20.get("level"), 80)
+
     def test_uptime_intent(self):
         result = route_intent("system uptime")
         self.assertIsNotNone(result)
