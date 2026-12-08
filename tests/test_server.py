@@ -259,7 +259,16 @@ class TestCipherIntents(unittest.TestCase):
         result = route_intent("what is the volume")
         self.assertIsNotNone(result)
         self.assertEqual(result.get("action"), "get_volume")
-        self.assertIn("level", result)
+        self.assertIn(result.get("status"), ["ok", "error"])
+        if result.get("status") == "ok":
+            self.assertIn("level", result)
+
+        with patch("server.OS", "Linux"), \
+             patch("server._shutil.which", return_value=None), \
+             patch("subprocess.check_output", return_value="Front Left: Playback [55%] [on]"):
+            mocked = route_intent("what is the volume")
+            self.assertEqual(mocked.get("status"), "ok")
+            self.assertEqual(mocked.get("level"), 55)
 
     def test_uptime_intent(self):
         result = route_intent("system uptime")
