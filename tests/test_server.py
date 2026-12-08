@@ -580,5 +580,121 @@ class TestStreamIntegration(unittest.TestCase):
         self.assertIn("gpu", res.get_json())
 
 
+class TestVaultAndProviders(unittest.TestCase):
+    def test_secret_redaction_and_encrypted_vault(self):
+        import tempfile
+        from cipher_vault import EncryptedVault, redact_sensitive_text
+
+        dirty = (
+            "use key sk-testsecret1234567890abcdef and sk-ant-abcdefghijklmnop1234 "
+            "or ghp_abcdefghijklmnopqrstuvwxyz1234 and Bearer mysecrettoken123 password=SuperSecret99"
+        )
+        cleaned = redact_sensitive_text(dirty)
+        self.assertNotIn("sk-testsecret", cleaned)
+        self.assertNotIn("sk-ant-abc", cleaned)
+        self.assertNotIn("ghp_abc", cleaned)
+        self.assertNotIn("mysecrettoken123", cleaned)
+        self.assertNotIn("SuperSecret99", cleaned)
+        self.assertIn("[REDACTED_OPENAI_KEY]", cleaned)
+        self.assertIn("[REDACTED_ANTHROPIC_KEY]", cleaned)
+        self.assertIn("[REDACTED_GITHUB_TOKEN]", cleaned)
+        self.assertIn("[REDACTED_SECRET]", cleaned)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vault = EncryptedVault(Path(tmp))
+            vault.record(
+                prompt="explain TCP using token sk-testsecret1234567890abcdef",
+                reply="TCP provides reliable ordered byte delivery.",
+                provider="openai",
+                model="gpt-4o-mini",
+                latency_ms=42.5,
+            )
+            enc_file = Path(tmp) / "vault" / "interactions.enc"
+            self.assertTrue(enc_file.is_file())
+            raw_disk = enc_file.read_text(encoding="utf-8")
+            self.assertNotIn("TCP provides reliable", raw_disk)
+            self.assertNotIn("sk-testsecret", raw_disk)
+
+            recent = vault.list_recent()
+            self.assertEqual(len(recent), 1)
+            self.assertIn("TCP provides reliable", recent[0]["reply"])
+            self.assertNotIn("sk-testsecret", recent[0]["prompt"])
+
+            hit = vault.lookup_cached("explain TCP using token [REDACTED_OPENAI_KEY]")
+            self.assertIsNotNone(hit)
+            self.assertIsNone(vault.lookup_cached("what is my cpu usage right now"))
+
+            st = vault.stats()
+            self.assertTrue(st["encrypted"])
+            self.assertEqual(st["total_records"], 1)
+            self.assertEqual(vault.clear(), 1)
+            self.assertEqual(vault.stats()["total_records"], 0)
+
+    def test_provider_bridge_streaming_redaction_cache_and_endpoints(self):
+        import tempfile
+        import cipher_providers as cp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            class FakeStreamResp:
+                def __enter__(self):
+                    return self
+                def __exit__(self, *a):
+                    return False
+                def raise_for_status(self):
+                    return None
+                def iter_lines(self, decode_unicode=True):
+                    yield 'data: {"choices":[{"delta":{"content":"Hello "}}]}'
+                    yield 'data: {"choices":[{"delta":{"content":"from GPT!"}}]}'
+                    yield 'data: [DONE]'
+
+            captured_payloads = []
+            def fake_post(url, headers=None, json=None, stream=True, timeout=35.0):
+                captured_payloads.append(json)
+                return FakeStreamResp()
+
+            with patch.dict(os.environ, {
+                "CIPHER_DATA_DIR": tmp,
+                "OPENAI_API_KEY": "sk-dummy-secret-key-for-unit-test-only",
+            }), patch.object(cp._HTTP_POOL, "post", side_effect=fake_post):
+                cp.save_provider_settings(preferred_provider="openai", privacy_mode="hybrid", cache_enabled=True)
+                res1 = cp.provider_chat_completion(
+                    [{"role": "user", "content": "Say hi and hide sk-leakedtoken1234567890"}],
+                    use_cache=True,
+                )
+                self.assertEqual(res1["content"], "Hello from GPT!")
+                self.assertEqual(res1["provider"], "openai")
+                self.assertFalse(res1.get("cached", False))
+                sent_text = captured_payloads[0]["messages"][-1]["content"]
+                self.assertNotIn("sk-leakedtoken", sent_text)
+                self.assertIn("[REDACTED_OPENAI_KEY]", sent_text)
+
+                # Identical question hits encrypted vault cache with zero extra HTTP call
+                res2 = cp.provider_chat_completion(
+                    [{"role": "user", "content": "Say hi and hide sk-leakedtoken1234567890"}],
+                    use_cache=True,
+                )
+                self.assertTrue(res2.get("cached"))
+                self.assertEqual(len(captured_payloads), 1)
+
+                # Strict local_only blocks external provider routing
+                cp.save_provider_settings(privacy_mode="local_only")
+                self.assertEqual(cp._resolve_provider("openai"), "ollama")
+
+                client = app.test_client()
+                prov_res = client.get("/api/v1/providers")
+                self.assertEqual(prov_res.status_code, 200)
+                prov_json = prov_res.get_json()
+                self.assertNotIn("sk-dummy-secret-key", json.dumps(prov_json))
+                self.assertTrue(prov_json["vault"]["encrypted"])
+
+                vault_res = client.get("/api/v1/vault")
+                self.assertEqual(vault_res.status_code, 200)
+                self.assertGreaterEqual(vault_res.get_json()["stats"]["total_records"], 1)
+
+                del_res = client.delete("/api/v1/vault")
+                self.assertEqual(del_res.status_code, 200)
+                self.assertEqual(del_res.get_json()["stats"]["total_records"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
