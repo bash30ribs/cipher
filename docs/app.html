@@ -1738,7 +1738,7 @@
 
         <!-- Telemetry Grid -->
         <div class="dashboard-stats-grid">
-          <div class="stat-card" id="stat-cpu-card" onclick="inspectDashboardStat('cpu usage', 'CPU Usage', 'stat-cpu-card')" title="Inspect live CPU usage">
+          <div class="stat-card" id="stat-cpu-card" onclick="inspectDashboardStat('cpu usage', 'CPU Usage &amp; Top Consumers', 'stat-cpu-card')" title="Inspect top CPU-consuming apps">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1752,7 +1752,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-ram-card" onclick="inspectDashboardStat('what is using my ram', 'Memory Usage', 'stat-ram-card')" title="Inspect memory usage">
+          <div class="stat-card" id="stat-ram-card" onclick="inspectDashboardStat('what is using my ram', 'Memory Usage &amp; Top Consumers', 'stat-ram-card')" title="Inspect top RAM-consuming apps">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1766,7 +1766,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-gpu-card" onclick="inspectDashboardStat('gpu usage', 'GPU &amp; VRAM Usage', 'stat-gpu-card')" title="Inspect GPU &amp; VRAM usage">
+          <div class="stat-card" id="stat-gpu-card" onclick="inspectDashboardStat('gpu usage', 'GPU &amp; VRAM Consumers', 'stat-gpu-card')" title="Inspect GPU &amp; VRAM usage">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1794,7 +1794,7 @@
             </div>
           </div>
 
-          <div class="stat-card" id="stat-disk-card" onclick="inspectDashboardStat('disk space', 'Storage Usage', 'stat-disk-card')" title="Storage usage">
+          <div class="stat-card" id="stat-disk-card" onclick="inspectDashboardStat('disk space', 'Storage &amp; Top Consumers', 'stat-disk-card')" title="Inspect storage &amp; biggest folders">
             <div class="stat-gauge-wrapper">
               <svg class="progress-ring" width="56" height="56">
                 <circle class="progress-ring-circle-bg" stroke-width="3" fill="transparent" r="22" cx="28" cy="28"/>
@@ -1984,14 +1984,14 @@
       </div>
       <div id="voice-interim"></div>
       <div class="hints">
-        <span class="hint" onclick="sendCommand('open youtube')">open youtube</span>
+        <span class="hint" onclick="sendHintCommand('open youtube', 'YouTube')">open youtube</span>
         <span class="hint" onclick="sendCommand('weather')">weather</span>
-        <span class="hint" onclick="sendCommand('system info')">system info</span>
-        <span class="hint" onclick="sendCommand('system uptime')">uptime</span>
+        <span class="hint" onclick="sendHintCommand('system info', 'System Specs')">system info</span>
+        <span class="hint" onclick="sendHintCommand('system uptime', 'System Uptime')">uptime</span>
         <span class="hint" onclick="insertHint('set volume to 60')">set volume to 60</span>
         <span class="hint" onclick="openNoteModal()">quick note</span>
         <span class="hint" onclick="openAskAI()">ask local AI</span>
-        <span class="hint" onclick="sendCommand('help')">help</span>
+        <span class="hint" onclick="sendHintCommand('help', 'Available Commands')">help</span>
       </div>
     </div>
 
@@ -3018,6 +3018,13 @@
     function sendCommand(text) {
       inputEl.value = text;
       sendMessage();
+    }
+
+    function sendHintCommand(text, label) {
+      if (welcomeEl && welcomeEl.style.display !== "none") {
+        return sendDashboardCommand(text, label || text);
+      }
+      return sendCommand(text);
     }
 
     function insertHint(text) {

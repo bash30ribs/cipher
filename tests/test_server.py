@@ -744,6 +744,29 @@ class TestVaultAndProviders(unittest.TestCase):
             srv._CPU_CACHE["ts"] = 0.0
             srv._CPU_CACHE["val"] = None
 
+    def test_focused_resource_consumers_and_no_cache_app_header(self):
+        import server as srv
+
+        app_res = srv.app.test_client().get("/app")
+        self.assertEqual(app_res.status_code, 200)
+        self.assertIn("no-store", app_res.headers.get("Cache-Control", ""))
+
+        cpu_res = route_intent("cpu usage")
+        self.assertEqual(cpu_res.get("action"), "top_cpu_processes")
+        self.assertIn("Top CPU-Consuming Apps", cpu_res.get("reply", ""))
+
+        gpu_res = route_intent("gpu usage")
+        self.assertEqual(gpu_res.get("action"), "gpu_usage")
+        self.assertIn("GPU:", gpu_res.get("reply", ""))
+
+        ram_res = route_intent("ram usage")
+        self.assertEqual(ram_res.get("action"), "top_processes")
+        self.assertIn("Top Memory-Consuming Apps", ram_res.get("reply", ""))
+
+        disk_res = route_intent("disk space")
+        self.assertEqual(disk_res.get("action"), "disk_space")
+        self.assertIn("Storage (", disk_res.get("reply", ""))
+
 
 if __name__ == "__main__":
     unittest.main()

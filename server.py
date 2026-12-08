@@ -1315,6 +1315,48 @@ def get_battery_cpu() -> dict:
 
 
 # ── Disk Space & Storage ──────────────────────────────────────────────────
+def _scan_top_home_folders(max_items: int = 5, budget_sec: float = 0.45) -> list[tuple[str, int]]:
+    """Quick bounded scan of top-level user directories to surface biggest storage consumers."""
+    items: list[tuple[str, int]] = []
+    try:
+        home = Path.home()
+        if not home.exists():
+            return []
+        deadline = time.time() + budget_sec
+        with os.scandir(home) as it:
+            for entry in it:
+                if time.time() > deadline:
+                    break
+                name = entry.name
+                if name.startswith("."):
+                    continue
+                try:
+                    if entry.is_file(follow_symlinks=False):
+                        items.append((name, entry.stat().st_size))
+                    elif entry.is_dir(follow_symlinks=False):
+                        total = 0
+                        seen = 0
+                        for root, _, files in os.walk(entry.path):
+                            for fname in files:
+                                try:
+                                    total += os.path.getsize(os.path.join(root, fname))
+                                except OSError:
+                                    pass
+                                seen += 1
+                                if seen >= 2500 or time.time() > deadline:
+                                    break
+                            if seen >= 2500 or time.time() > deadline:
+                                break
+                        if total > 0:
+                            items.append((name, total))
+                except OSError:
+                    continue
+        items.sort(key=lambda x: x[1], reverse=True)
+        return items[:max_items]
+    except Exception:
+        return []
+
+
 def get_disk_space() -> dict:
     if not _psutil:
         return {"action": "disk_space", "reply": "psutil not installed."}
@@ -1330,7 +1372,34 @@ def get_disk_space() -> dict:
         used_gb  = round(usage.used  / _GiB, 1)
         free_gb  = round(usage.free  / _GiB, 1)
         percent  = usage.percent
-        reply = f"💾 Storage ({path}): {free_gb} GB free of {total_gb} GB ({percent}% used)."
+
+        lines = [f"💾 Storage ({path}): {used_gb} GB used / {total_gb} GB ({percent}% used, {free_gb} GB free)."]
+        try:
+            parts = _psutil.disk_partitions(all=False)
+            if len(parts) > 1:
+                lines.append("\nDrives / Mounts:")
+                for pt in parts[:5]:
+                    try:
+                        du = _psutil.disk_usage(pt.mountpoint)
+                        lines.append(
+                            f"• {pt.mountpoint} — {round(du.used / _GiB, 1)}/{round(du.total / _GiB, 1)} GB ({du.percent}% used)"
+                        )
+                    except Exception:
+                        continue
+        except Exception:
+            pass
+
+        top_folders = _scan_top_home_folders()
+        if top_folders:
+            lines.append(f"\nTop Space Consumers in {Path.home().name}:")
+            for idx, (fname, size_b) in enumerate(top_folders, 1):
+                if size_b >= _GiB:
+                    sz = f"{round(size_b / _GiB, 2)} GB"
+                else:
+                    sz = f"{round(size_b / (1024 ** 2))} MB"
+                lines.append(f"{idx}. {fname} — {sz}")
+
+        reply = "\n".join(lines)
         return {
             "action": "disk_space",
             "total_gb": total_gb,
@@ -1338,6 +1407,7 @@ def get_disk_space() -> dict:
             "free_gb": free_gb,
             "percent": percent,
             "path": path,
+            "top_folders": [{"name": k, "bytes": v} for k, v in top_folders],
             "reply": reply,
             "status": "ok"
         }
@@ -1750,8 +1820,14 @@ def get_running_apps() -> dict:
         return {"action": "running_apps", "apps": [], "reply": f"Couldn't get running applications."}
 
 
-# ── Top Memory / CPU Processes ────────────────────────────────────────────
-def get_top_processes(n: int = 5) -> dict:
+# ── Top Memory, CPU & GPU Processes ───────────────────────────────────────
+def _fmt_bytes(num_bytes: int) -> str:
+    if num_bytes >= 1024 ** 3:
+        return f"{round(num_bytes / (1024 ** 3), 1)} GB"
+    return f"{round(num_bytes / (1024 ** 2))} MB"
+
+
+def get_top_processes(n: int = 6) -> dict:
     if not _psutil:
         return {"action": "top_processes", "reply": "psutil not installed."}
     try:
@@ -1764,19 +1840,15 @@ def get_top_processes(n: int = 5) -> dict:
                 mem_info = p.info.get('memory_info')
                 if mem_info:
                     proc_map[name] = proc_map.get(name, 0) + mem_info.rss
-            except (Exception,):
+            except Exception:
                 pass
-        
+
         sorted_procs = sorted(proc_map.items(), key=lambda x: x[1], reverse=True)[:n]
-        lines = []
-        for i, (name, rss) in enumerate(sorted_procs, 1):
-            if rss >= 1024 ** 3:
-                size_str = f"{round(rss / (1024 ** 3), 1)} GB"
-            else:
-                size_str = f"{round(rss / (1024 ** 2))} MB"
-            lines.append(f"{i}. {name} — {size_str}")
-            
-        reply = "🧠 Top Memory-Consuming Processes:\n" + "\n".join(lines)
+        mem = _psutil.virtual_memory()
+        _GiB = 1024 ** 3
+        header = f"Memory: {round(mem.used / _GiB, 1)} / {round(mem.total / _GiB, 1)} GiB ({mem.percent}% used)"
+        lines = [f"{i}. {name} — {_fmt_bytes(rss)}" for i, (name, rss) in enumerate(sorted_procs, 1)]
+        reply = f"{header}\n\n🧠 Top Memory-Consuming Apps:\n" + "\n".join(lines)
         return {
             "action": "top_processes",
             "processes": [{"name": k, "rss_bytes": v} for k, v in sorted_procs],
@@ -1785,6 +1857,127 @@ def get_top_processes(n: int = 5) -> dict:
         }
     except Exception as e:
         return {"action": "top_processes", "reply": f"Could not list processes: {e}", "status": "error"}
+
+
+def get_top_cpu_processes(n: int = 6) -> dict:
+    """Measure live CPU utilization and pinpoint the top CPU-consuming applications."""
+    if not _psutil:
+        return {"action": "top_cpu_processes", "reply": "psutil not installed."}
+    try:
+        cores = _psutil.cpu_count(logical=True) or 1
+        sampled = []
+        for p in _psutil.process_iter(['pid', 'name', 'memory_info']):
+            try:
+                name = (p.info.get('name') or '').strip()
+                if not name or name.lower() in ("system idle process", "idle") or p.info.get('pid') == 0:
+                    continue
+                p.cpu_percent(None)
+                sampled.append(p)
+            except Exception:
+                continue
+
+        time.sleep(0.2)
+        total_cpu = _read_cpu_percent(force_refresh=True)
+
+        agg = {}
+        for p in sampled:
+            try:
+                raw_cpu = float(p.cpu_percent(None) or 0.0)
+                name = (p.info.get('name') or '').strip()
+                rss = p.info.get('memory_info').rss if p.info.get('memory_info') else 0
+                cur = agg.get(name, {"raw_cpu": 0.0, "rss": 0})
+                cur["raw_cpu"] += raw_cpu
+                cur["rss"] += rss
+                agg[name] = cur
+            except Exception:
+                continue
+
+        ranked = sorted(agg.items(), key=lambda kv: (kv[1]["raw_cpu"], kv[1]["rss"]), reverse=True)[:n]
+        lines = []
+        top_list = []
+        for idx, (name, info) in enumerate(ranked, 1):
+            norm_pct = round(info["raw_cpu"] / cores, 1)
+            raw_pct = round(info["raw_cpu"], 1)
+            ram_str = _fmt_bytes(info["rss"])
+            lines.append(f"{idx}. {name} — {norm_pct}% total CPU ({raw_pct}% core · {ram_str} RAM)")
+            top_list.append({"name": name, "cpu_percent": norm_pct, "raw_cpu_percent": raw_pct, "rss_bytes": info["rss"]})
+
+        reply = f"CPU: {total_cpu}% across {cores} logical cores\n\n⚡ Top CPU-Consuming Apps:\n" + (
+            "\n".join(lines) if lines else "No active user processes detected."
+        )
+        return {
+            "action": "top_cpu_processes",
+            "cpu_percent": total_cpu,
+            "cpu_cores": cores,
+            "processes": top_list,
+            "reply": reply,
+            "status": "ok",
+        }
+    except Exception as e:
+        return {"action": "top_cpu_processes", "reply": f"Could not inspect CPU processes: {e}", "status": "error"}
+
+
+def get_gpu_detailed_usage() -> dict:
+    """Inspect live GPU utilization, VRAM, temperature, and active GPU-bound processes."""
+    gpu = get_gpu_stats(force_refresh=True)
+    header_parts = []
+    if gpu.get("name"):
+        header_parts.append(f"GPU: {gpu['name']}")
+    else:
+        header_parts.append("GPU: Not detected")
+    if gpu.get("utilization_percent") is not None:
+        header_parts.append(f"Load: {gpu['utilization_percent']}%")
+    if gpu.get("memory_total_mb"):
+        header_parts.append(f"VRAM: {gpu.get('memory_used_mb') or 0}/{gpu['memory_total_mb']} MiB")
+    if gpu.get("temperature_c") is not None:
+        header_parts.append(f"Temp: {gpu['temperature_c']}°C")
+
+    gpu_procs = []
+    nvidia_bin = _shutil.which("nvidia-smi")
+    if nvidia_bin:
+        try:
+            out = subprocess.check_output(
+                [nvidia_bin, "--query-compute-apps=pid,process_name,used_memory", "--format=csv,noheader,nounits"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=1.5,
+            ).strip()
+            seen_pids = set()
+            for line in out.splitlines():
+                cols = [c.strip() for c in line.split(",")]
+                if len(cols) >= 2 and cols[0].isdigit():
+                    pid = int(cols[0])
+                    if pid in seen_pids:
+                        continue
+                    seen_pids.add(pid)
+                    pname = Path(cols[1]).name or cols[1]
+                    vram = cols[2] if len(cols) > 2 else ""
+                    vram_str = f"{vram} MiB VRAM" if vram.isdigit() else "Graphics/WDDM GPU context"
+                    rss_str = ""
+                    if _psutil:
+                        try:
+                            rss_str = f" · {_fmt_bytes(_psutil.Process(pid).memory_info().rss)} host RAM"
+                        except Exception:
+                            pass
+                    gpu_procs.append({"pid": pid, "name": pname, "vram": vram_str, "detail": f"{pname} (PID {pid}) — {vram_str}{rss_str}"})
+        except Exception:
+            pass
+
+    lines = [" | ".join(header_parts)]
+    if gpu_procs:
+        lines.append("\n🎮 Active GPU / Display Consumers:")
+        for idx, gp in enumerate(gpu_procs[:6], 1):
+            lines.append(f"{idx}. {gp['detail']}")
+    else:
+        lines.append("\n🎮 Active GPU Consumers: None holding active CUDA/3D context right now (idle).")
+
+    return {
+        "action": "gpu_usage",
+        "gpu": gpu,
+        "processes": gpu_procs,
+        "reply": "\n".join(lines),
+        "status": "ok",
+    }
 
 # ── Intent router ─────────────────────────────────────────────────────────────
 
@@ -2083,22 +2276,36 @@ def route_intent(text: str):
     if folder_m:
         return open_folder(folder_m.group(1).rstrip('s'))  # normalize plural
 
-    # ── Battery, CPU & GPU ───────────────────────────────────────────
+    # ── Combined Hardware Overview vs Focused Resource Breakdown ───────
     if any(kw in t for kw in [
-        "battery", "cpu usage", "cpu load", "ram usage", "memory usage",
-        "gpu", "vram", "graphics card", "cpu and gpu", "hardware stats",
+        "battery", "cpu and gpu", "hardware stats",
         "system stats", "system usage", "resource usage", "performance",
-        "how much cpu", "how much ram", "how much gpu",
-    ]) or t == "cpu":
+    ]):
         return get_battery_cpu()
+
+    if any(kw in t for kw in [
+        "cpu usage", "cpu load", "what is using my cpu", "what's using my cpu",
+        "top cpu", "how much cpu", "cpu processes",
+    ]) or t == "cpu":
+        return get_top_cpu_processes(6)
+
+    if any(kw in t for kw in [
+        "gpu usage", "what is using my gpu", "what's using my gpu",
+        "gpu", "vram", "graphics card", "how much gpu",
+    ]):
+        return get_gpu_detailed_usage()
 
     # ── Disk Space & Storage ──────────────────────────────────────────
     if any(kw in t for kw in ["disk space", "storage", "hard drive space", "free space", "storage info", "disk usage", "how much storage", "how much space", "free disk"]):
         return get_disk_space()
 
-    # ── Top Memory & CPU Processes ────────────────────────────────────
-    if any(kw in t for kw in ["top processes", "top apps", "what is using my ram", "what's using my ram", "what is using my memory", "memory hogs", "heavy apps", "ram usage details", "what is slowing down my pc", "ram heavy"]):
-        return get_top_processes(5)
+    # ── Top Memory Processes ──────────────────────────────────────────
+    if any(kw in t for kw in [
+        "top processes", "top apps", "what is using my ram", "what's using my ram",
+        "what is using my memory", "memory hogs", "heavy apps", "ram usage details",
+        "what is slowing down my pc", "ram heavy", "ram usage", "memory usage", "how much ram",
+    ]):
+        return get_top_processes(6)
 
     # ── Timers ────────────────────────────────────────────────────────
     if any(kw in t for kw in ["cancel timer", "stop timer", "clear timer", "delete timer"]):
@@ -2338,11 +2545,14 @@ def api_v1_meta():
     })
 
 
+_NO_CACHE_HEADERS = {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+
+
 @app.route("/app")
 def serve_app():
     """Serve the app interface at http://127.0.0.1:5000/app."""
     html = (Path(__file__).parent / "docs" / "app.html").read_bytes()
-    return Response(html, mimetype="text/html; charset=utf-8")
+    return Response(html, mimetype="text/html; charset=utf-8", headers=_NO_CACHE_HEADERS)
 
 
 @app.route("/cipher.html")
@@ -2355,7 +2565,7 @@ def legacy_cipher_html():
 def landing():
     """Serve the landing/docs page at http://127.0.0.1:5000/landing."""
     html = (Path(__file__).parent / "docs" / "index.html").read_bytes()
-    return Response(html, mimetype="text/html; charset=utf-8")
+    return Response(html, mimetype="text/html; charset=utf-8", headers=_NO_CACHE_HEADERS)
 
 
 @app.route("/cipher_logo.png")
@@ -2376,7 +2586,7 @@ def favicon():
 def serve_docs_index():
     """Serve docs landing page when accessed under /docs/."""
     html = (Path(__file__).parent / "docs" / "index.html").read_bytes()
-    return Response(html, mimetype="text/html; charset=utf-8")
+    return Response(html, mimetype="text/html; charset=utf-8", headers=_NO_CACHE_HEADERS)
 
 
 @app.route("/docs/<path:filename>")
@@ -2388,7 +2598,7 @@ def serve_docs_path(filename):
     if not target.is_relative_to(docs_root) or not target.is_file():
         return jsonify({"error": "Not found"}), 404
     ctype, _ = mimetypes.guess_type(str(target))
-    return Response(target.read_bytes(), mimetype=ctype or "application/octet-stream")
+    return Response(target.read_bytes(), mimetype=ctype or "application/octet-stream", headers=_NO_CACHE_HEADERS)
 
 
 # ── Trap helpers ──────────────────────────────────────────────────────────────
